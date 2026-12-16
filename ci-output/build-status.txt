@@ -1,10 +1,10 @@
 result: success
-run_number: 9
-run_url: https://github.com/Vankonig/Pixel-Rumble/actions/runs/49892393226
-sha: 2fbe72b60ebb74f220311a2399cc042439d580d3
+run_number: 14
+run_url: https://github.com/Vankonig/Pixel-Rumble/actions/runs/49901202192
+sha: 1c398b7268810f6336a51bb5be10e0037bf45f99
 ipa_file: PixelRumble.ipa
-ipa_bytes: 3192253
-ipa_sha256: 0c80061b74e85795a3e9d2f112b19105071e3d356c61aeecfa5c87978d1fe772
-chunks: 24
+ipa_bytes: 9726171
+ipa_sha256: 4a4860bb94fceac0f43234e8ae05d6660065a53916450bcc343a4cfd08d4f903
+chunks: 73
 chunk_pattern: ci-output/ipa-chunk-%03d.b64
 rebuild: cat ci-output/ipa-chunk-*.b64 | base64 -d > PixelRumble.ipa
