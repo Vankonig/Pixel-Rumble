@@ -319,7 +319,7 @@ final class GameScene: SKScene {
     var mode: GameMode = .cpu
     var screen: ScreenState = .title
     var rule: MatchRule = .stocks
-    var difficulty: Int = 1          // 0 fácil, 1 normal, 2 difícil
+    var difficulty: Int = 5          // 1 muy fácil ... 9 casi perfecto
     var p1Kind: FighterKind = .caona
     var p2Kind: FighterKind = .quebrantador
     var arena: ArenaKind = .ceiba
@@ -379,6 +379,10 @@ final class GameScene: SKScene {
     let gravity: CGFloat = -1900
 
     func t(_ es: String, _ en: String) -> String { lang == .es ? es : en }
+    // En Arcade la dificultad sube desde la base escogida en seleccion.
+    var effectiveDifficulty: Int {
+        mode == .arcade ? min(9, difficulty + arcadeRound / 2) : difficulty
+    }
 
     override func didMove(to view: SKView) {
         backgroundColor = SKColor(red: 0.16, green: 0.08, blue: 0.28, alpha: 1)
@@ -877,6 +881,27 @@ final class GameScene: SKScene {
             menuButtons.append((CGRect(x: x - cell / 2, y: y - cell / 2,
                                        width: cell, height: cell), "pick_\(art)"))
         }
+        if mode != .twoPlayers {
+            // Selector de dificultad CPU 1-9 junto al lado del rival.
+            let dl = label(t("CPU NIVEL \(difficulty)/9", "CPU LEVEL \(difficulty)/9"),
+                           size: 12, color: SKColor(red: 1, green: 0.82, blue: 0.25, alpha: 1))
+            dl.position = CGPoint(x: W * 0.84, y: H * 0.145 - 52)
+            overlayNode.addChild(dl)
+            menuButton("-", at: CGPoint(x: W * 0.84 - 74, y: H * 0.145 - 52),
+                       width: 40, height: 36, action: "diff_down", fontSize: 16)
+            menuButton("+", at: CGPoint(x: W * 0.84 + 74, y: H * 0.145 - 52),
+                       width: 40, height: 36, action: "diff_up", fontSize: 16)
+            // Barra de nivel 1-9.
+            for n in 1...9 {
+                let seg = SKSpriteNode(color: n <= difficulty
+                    ? SKColor(red: 1, green: 0.55, blue: 0.2, alpha: 1)
+                    : SKColor.white.withAlphaComponent(0.25),
+                    size: CGSize(width: 13, height: 8))
+                seg.position = CGPoint(x: W * 0.84 - 64 + CGFloat(n - 1) * 16,
+                                       y: H * 0.145 - 82)
+                overlayNode.addChild(seg)
+            }
+        }
         let hint = label(t("TOCA UN RETRATO · TOCA LA PLACA PARA CAMBIAR SKIN",
                            "TAP A PORTRAIT · TAP THE PLATE TO CHANGE SKIN"), size: 10,
                          color: SKColor(red: 0.9, green: 0.85, blue: 1, alpha: 1))
@@ -1001,8 +1026,7 @@ final class GameScene: SKScene {
         menuButton(ruleText, at: CGPoint(x: W * 0.76, y: H * 0.16),
                    width: bw, height: 46, action: "rule", fontSize: 13)
         if mode != .twoPlayers {
-            let diffNames = [t("FÁCIL", "EASY"), t("NORMAL", "NORMAL"), t("DIFÍCIL", "HARD")]
-            menuButton(t("CPU: ", "CPU: ") + diffNames[difficulty],
+            menuButton(t("CPU NIVEL \(difficulty)/9", "CPU LEVEL \(difficulty)/9"),
                        at: CGPoint(x: W / 2, y: H * 0.16),
                        width: bw * 0.8, height: 46, action: "difficulty", fontSize: 13)
         }
@@ -1029,6 +1053,13 @@ final class GameScene: SKScene {
                           color: SKColor(red: 1, green: 0.82, blue: 0.25, alpha: 1))
         title.position = CGPoint(x: W / 2, y: H / 2 + ph / 2 - 44)
         overlayNode.addChild(title)
+        if mode != .twoPlayers {
+            let dl = label(t("CPU NIVEL \(effectiveDifficulty)/9",
+                             "CPU LEVEL \(effectiveDifficulty)/9"),
+                           size: 11, color: SKColor(red: 1, green: 0.82, blue: 0.25, alpha: 1))
+            dl.position = CGPoint(x: W / 2, y: H / 2 + ph / 2 - 72)
+            overlayNode.addChild(dl)
+        }
         let bw = pw * 0.78
         menuButton(t("SEGUIR", "RESUME"), at: CGPoint(x: W / 2, y: H / 2 + 52),
                    width: bw, height: 52, action: "resume", fontSize: 16)
@@ -1134,15 +1165,22 @@ final class GameScene: SKScene {
                 arcadeRound = 0
                 p2Kind = arcadeQueue[0]
                 p2Skin = Int.random(in: 0...2)
-                difficulty = 0
             }
             showVersus()
         case "rule":
             rule = rule == .stocks ? .time : .stocks
             showVersus()
         case "difficulty":
-            difficulty = (difficulty + 1) % 3
+            difficulty = difficulty % 9 + 1
             showVersus()
+        case "diff_down":
+            difficulty = max(1, difficulty - 1)
+            SoundEngine.shared.select()
+            showSelect(player: screen == .selectP2 ? 1 : 0)
+        case "diff_up":
+            difficulty = min(9, difficulty + 1)
+            SoundEngine.shared.select()
+            showSelect(player: screen == .selectP2 ? 1 : 0)
         case "start", "rematch", "restart":
             startMatch()
         case "arcade_next":
@@ -1150,7 +1188,7 @@ final class GameScene: SKScene {
             if arcadeRound < arcadeQueue.count {
                 p2Kind = arcadeQueue[arcadeRound]
                 p2Skin = Int.random(in: 0...2)
-                difficulty = min(arcadeRound / 3, 2)
+                /* Arcade: sube desde la base escogida (ver effectiveDifficulty) */
                 arena = allArenaKinds.randomElement() ?? .ceiba
                 showVersus()
             } else {
@@ -3746,27 +3784,35 @@ final class GameScene: SKScene {
         let human = fighters[0]
         let input = inputs[1]
         if cpu.eliminated || cpu.respawnTimer > 0 || cpu.heldBy != nil {
-            input.moveX = 0
-            input.moveY = 0
+            input.moveX = 0; input.moveY = 0
             return
         }
-        let reaction: TimeInterval = difficulty == 0 ? 0.42 : (difficulty == 1 ? 0.26 : 0.15)
-        let aggression: Double = difficulty == 0 ? 0.35 : (difficulty == 1 ? 0.6 : 0.85)
+        // Escala 1-9: inteligencia y reaccion, sin trampa de dano.
+        let lvl = Double(effectiveDifficulty)          // 1...9
+        let skill = (lvl - 1) / 8                      // 0...1
+        let reaction: TimeInterval = 0.46 - skill * 0.38   // 0.46s -> 0.08s
+        let aggression = 0.25 + skill * 0.70
+        let blockChance = 0.05 + skill * 0.80
+        let comboChance = 0.20 + skill * 0.78
         cpu.aiTimer -= dt
-
         let dx = human.pos.x - cpu.pos.x
         let dy = human.pos.y - cpu.pos.y
+        let dist = abs(dx)
         let offStage = cpu.pos.x < mainPlatform.minX - 10
             || cpu.pos.x > mainPlatform.maxX + 10
             || cpu.pos.y < mainPlatform.maxY - 30
-
         if offStage {
-            // Recuperación: hacia el centro y arriba B si hace falta.
-            input.moveX = cpu.pos.x < W / 2 ? 0.9 : -0.9
+            // Recuperacion experta segun nivel: salto, dash aereo, arriba+B.
+            input.moveX = cpu.pos.x < W / 2 ? 0.95 : -0.95
             input.moveY = 0
-            if cpu.vel.dy < -120 && cpu.pos.y < mainPlatform.maxY + 60 {
+            if cpu.vel.dy < -100 && cpu.pos.y < mainPlatform.maxY + 70 {
                 if cpu.jumpsLeft > 0 {
                     input.press("jump")
+                } else if !cpu.airDashUsed && skill > 0.3 {
+                    cpu.airDashUsed = true
+                    cpu.vel.dx = (cpu.pos.x < W / 2 ? 1 : -1) * 620
+                    cpu.vel.dy = max(cpu.vel.dy, 80)
+                    spawnSpeedLines(at: cpu.pos, dir: cpu.vel.dx > 0 ? 1 : -1)
                 } else {
                     input.moveY = 0.9
                     input.press("b")
@@ -3774,61 +3820,127 @@ final class GameScene: SKScene {
             }
             return
         }
-
-        if (cpu.kind == .pollo || cpu.kind == .monty || cpu.kind == .sazon)
-            && abs(dx) < 190 && abs(dx) > 60 {
-            // Pollo CPU mantiene distancia para disparar.
+        // Distancia ideal por personaje: zoners lejos, rushdown cerca.
+        let ideal: CGFloat
+        switch cpu.kind {
+        case .pollo, .monty, .sazon: ideal = 250
+        case .segis, .pepita: ideal = 170
+        case .quebrantador: ideal = 105
+        default: ideal = 82
+        }
+        // No suicidarse: cerca del borde y rival lejos, vuelve al centro.
+        let nearEdge = cpu.pos.x < mainPlatform.minX + 70
+            || cpu.pos.x > mainPlatform.maxX - 70
+        if nearEdge && dist > 240 {
+            input.moveX = cpu.pos.x < W / 2 ? 0.9 : -0.9
+        } else if dist > ideal + 26 {
+            input.moveX = dx > 0 ? 0.95 : -0.95
+            // Dash de acercamiento en niveles altos.
+            if dist > 330 && cpu.onGround && skill > 0.45
+                && Double.random(in: 0...1) < skill * 0.02 {
+                cpu.vel.dx = (dx > 0 ? 1 : -1) * 680
+                cpu.dashTimer = 0.22
+                spawnSpeedLines(at: cpu.pos, dir: dx > 0 ? 1 : -1)
+            }
+        } else if dist < ideal - 40 && ideal > 120 {
             input.moveX = dx > 0 ? -0.85 : 0.85
         } else {
-            input.moveX = abs(dx) > 56 ? (dx > 0 ? 0.92 : -0.92) : 0
+            // Variacion: pequeños pasos para no ser predecible.
+            input.moveX = Double.random(in: 0...1) < 0.12
+                ? (Bool.random() ? 0.5 : -0.5) : 0
         }
         input.moveY = 0
-
+        // Evitar peligro de arena cercano.
+        if let hz = hazardNode, skill > 0.25,
+           hypot(cpu.pos.x - hz.position.x, cpu.pos.y - hz.position.y) < 130 {
+            input.moveX = cpu.pos.x < hz.position.x ? -0.95 : 0.95
+            if cpu.onGround && Double.random(in: 0...1) < skill {
+                input.press("jump")
+            }
+        }
         if cpu.aiTimer > 0 { return }
-        cpu.aiTimer = reaction
-
+        cpu.aiTimer = reaction * Double.random(in: 0.8...1.25)
         let roll = Double.random(in: 0...1)
-        if cpu.ultCharge >= 100 && abs(dx) < 420 {
+        // Ultimate solo si puede conectar.
+        if cpu.ultCharge >= 100 && dist < 300 + skill * 160
+            && abs(dy) < 150 && roll < 0.35 + skill * 0.6 {
             input.press("ult")
             return
         }
-        if abs(dx) < 118 && abs(dy) < 96 {
+        // Defensa: bloquear/esquivar ataque entrante segun nivel.
+        let humanAttacking = human.attackTimer > 0.05 && dist < 190
+        let projectileNear = projectiles.contains {
+            $0.owner === human
+                && hypot(cpu.pos.x - $0.node.position.x,
+                         cpu.pos.y - $0.node.position.y) < 170
+        }
+        if (humanAttacking || projectileNear) && cpu.onGround
+            && roll < blockChance {
+            if roll < blockChance * 0.35 {
+                // Esquiva hacia atras.
+                input.moveX = dx > 0 ? -0.95 : 0.95
+                input.press("shield")
+            } else {
+                input.moveX = 0
+                input.press("shield")
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { [weak input] in
+                input?.release("shield")
+            }
+            return
+        }
+        // Castigar fallo del rival.
+        if human.attackTimer > 0.12 && !human.attackHasHit
+            && dist < 150 && roll < skill {
+            input.moveX = dx > 0 ? 0.9 : -0.9
+            input.press("a")
+            return
+        }
+        // Continuar combo: encadena golpes y remata con especial.
+        if cpu.comboCount > 0 && dist < 165 && abs(dy) < 130 {
+            if roll < comboChance {
+                if cpu.comboCount >= 3 && roll < skill * 0.8 {
+                    input.moveX = dx > 0 ? 0.9 : -0.9
+                    input.press("b")
+                } else {
+                    input.moveY = dy > 60 ? 0.9 : (dy < -60 && !cpu.onGround ? -0.9 : 0)
+                    input.press("a")
+                }
+                return
+            }
+        }
+        if dist < 125 && abs(dy) < 100 {
             if roll < aggression {
                 if dy > 70 {
-                    input.moveY = 0.9
-                    input.press("a")
-                } else if roll < 0.14 {
+                    input.moveY = 0.9; input.press("a")
+                } else if roll < 0.10 + skill * 0.08 {
                     input.press("grab")
-                } else if abs(dx) > 78 {
-                    input.moveX = dx > 0 ? 0.9 : -0.9
-                    input.press("a")
+                } else if roll < 0.30 {
+                    input.moveY = -0.9; input.press("b")   // abajo B
                 } else {
-                    input.moveX = 0
+                    input.moveX = dist > 74 ? (dx > 0 ? 0.9 : -0.9) : 0
                     input.press("a")
-                }
-            } else if roll > 0.9 {
-                input.press("shield")
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak input] in
-                    input?.release("shield")
                 }
             }
-        } else if abs(dx) >= 118 && abs(dx) < 460 && abs(dy) < 130 {
-            if roll < aggression * 0.55 {
-                if roll < 0.2 {
-                    input.moveX = dx > 0 ? 0.9 : -0.9
-                    input.press("b")          // lado B
+        } else if dist >= 125 && dist < 520 && abs(dy) < 150 {
+            if roll < aggression * (0.4 + skill * 0.45) {
+                // Especial con intencion segun distancia.
+                if dist > 300 {
+                    input.moveX = 0; input.press("b")       // neutral/proyectil
                 } else {
-                    input.moveX = 0
-                    input.press("b")          // neutral B
+                    input.moveX = dx > 0 ? 0.9 : -0.9
+                    input.press("b")                        // lado B
                 }
+            } else if dy > 90 && roll < 0.5 + skill * 0.4 {
+                input.press("jump")
             }
         }
-        if dy > 110 && abs(dx) < 220 && roll < 0.75 {
+        if dy > 115 && dist < 240 && roll < 0.45 + skill * 0.5 {
             input.press("jump")
         }
-        if !cpu.onGround && dy < -40 && abs(dx) < 90 && roll < aggression {
+        if !cpu.onGround && dy < -40 && dist < 100 && roll < aggression {
             input.moveY = -0.9
-            input.press("a")                  // aéreo abajo
+            input.press("a")
         }
     }
 
