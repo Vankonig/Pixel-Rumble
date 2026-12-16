@@ -13,14 +13,22 @@ enum Art02 {
     private static func loadIfNeeded() {
         guard !loaded else { return }
         loaded = true
-        guard let url = Bundle.main.url(forResource: "art02", withExtension: "b64"),
-              let text = try? String(contentsOf: url, encoding: .utf8) else { return }
-        for line in text.split(separator: "\n") {
-            let parts = line.split(separator: " ", maxSplits: 1)
-            if parts.count == 2 {
-                data[String(parts[0])] = String(parts[1])
+        // art03 primero (0.3), art02 de respaldo; lo nuevo gana.
+        for resource in ["art02", "art03part-00", "art03part-01", "art03part-02", "art03part-03"] {
+            guard let url = Bundle.main.url(forResource: resource, withExtension: "b64"),
+                  let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+            for line in text.split(separator: "\n") {
+                let parts = line.split(separator: " ", maxSplits: 1)
+                if parts.count == 2 {
+                    data[String(parts[0])] = String(parts[1])
+                }
             }
         }
+    }
+
+    static func exists(_ name: String) -> Bool {
+        loadIfNeeded()
+        return data[name] != nil
     }
 
     static func texture(_ name: String) -> SKTexture {
