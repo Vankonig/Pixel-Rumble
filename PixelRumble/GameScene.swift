@@ -198,11 +198,13 @@ final class Fighter {
     init(kind: FighterKind, player: Int) {
         self.kind = kind
         self.player = player
-        let tex = Art02.texture("\(artName)-idle")
+        let art = kind == .caona ? "caona" : kind == .quebrantador ? "quebrantador"
+            : kind == .pollo ? "pollo" : "segis"
+        let tex = Art02.texture("\(art)-idle")
         sprite = SKSpriteNode(texture: tex)
         sprite.texture?.filteringMode = .nearest
         // Canvas de frame 420x380 con el personaje apoyado abajo.
-        let h = height * 1.16
+        let h = (kind == .caona ? 104 : kind == .quebrantador ? 146 : kind == .pollo ? 92 : 108) * 1.16
         sprite.size = CGSize(width: h * 420 / 380, height: h)
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         node.addChild(sprite)
