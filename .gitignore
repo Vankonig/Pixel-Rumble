@@ -3,5 +3,4 @@ build-sim/
 Payload/
 *.ipa
 PixelRumble.xcodeproj/
-ci-output/
 .DS_Store
