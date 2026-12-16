@@ -1,6 +1,10 @@
-result: failure
-run_number: 6
-run_url: https://github.com/Vankonig/Pixel-Rumble/actions/runs/49886450022
-sha: 5437b788179bb3e7df211296fba2fd54910c244d
-xcodebuild_exit_code: 65
-error_log: ci-output/error-log.txt (últimas 300 líneas de xcodebuild)
+result: success
+run_number: 9
+run_url: https://github.com/Vankonig/Pixel-Rumble/actions/runs/49892393226
+sha: 2fbe72b60ebb74f220311a2399cc042439d580d3
+ipa_file: PixelRumble.ipa
+ipa_bytes: 3192253
+ipa_sha256: 0c80061b74e85795a3e9d2f112b19105071e3d356c61aeecfa5c87978d1fe772
+chunks: 24
+chunk_pattern: ci-output/ipa-chunk-%03d.b64
+rebuild: cat ci-output/ipa-chunk-*.b64 | base64 -d > PixelRumble.ipa
