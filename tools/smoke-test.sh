@@ -74,6 +74,20 @@ if inst.returncode != 0:
     sys.exit(1)
 
 bundle = "com.vankonig.pixelrumble"
+# Marcadores en archivo dentro del contenedor: la consola de simctl salio
+# vacia en el run #3 aunque la app estaba viva. El archivo es la via robusta.
+container = run(["xcrun", "simctl", "get_app_container", udid, bundle, "data"], timeout=60)
+container_path = container.stdout.strip()
+smoke_log = os.path.join(container_path, "Documents", "pixel-smoke.log") if container_path else ""
+print("SMOKE: contenedor", container_path or "(sin contenedor)")
+if smoke_log:
+    try:
+        os.makedirs(os.path.dirname(smoke_log), exist_ok=True)
+        if os.path.exists(smoke_log):
+            os.remove(smoke_log)
+    except Exception as e:
+        print("SMOKE: no se pudo limpiar el log previo:", e)
+run(["xcrun", "simctl", "terminate", udid, bundle], timeout=20)
 print("SMOKE: lanzando la app...")
 started = time.time()
 proc = subprocess.Popen(
@@ -81,17 +95,41 @@ proc = subprocess.Popen(
     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 crashed = False
 console = ""
-try:
-    console, _ = proc.communicate(timeout=45)
-    crashed = True
-    print(f"SMOKE: la app SALIO sola a los {time.time()-started:.1f} s (rc {proc.returncode})")
-except subprocess.TimeoutExpired:
-    proc.kill()
-    try:
-        console, _ = proc.communicate(timeout=10)
-    except Exception:
-        console = ""
+required_early = ["PIXEL_SMOKE menu ok", "PIXEL_SMOKE pelea ok",
+                  "PIXEL_SMOKE controles ok", "PIXEL_SMOKE pausa ok",
+                  "PIXEL_SMOKE reanudar ok"]
+file_text = ""
+while time.time() - started < 45:
+    if proc.poll() is not None:
+        crashed = True
+        print(f"SMOKE: la app SALIO sola a los {time.time()-started:.1f} s (rc {proc.returncode})")
+        break
+    if smoke_log and os.path.exists(smoke_log):
+        try:
+            file_text = open(smoke_log, errors="replace").read()
+        except Exception:
+            pass
+        if all(m in file_text for m in required_early):
+            print(f"SMOKE: marcadores completos en archivo a los {time.time()-started:.1f} s")
+            break
+    time.sleep(0.5)
+else:
     print("SMOKE: la app seguia viva a los 45 s")
+if smoke_log and os.path.exists(smoke_log):
+    try:
+        file_text = open(smoke_log, errors="replace").read()
+    except Exception as e:
+        print("SMOKE: no se pudo leer el log del contenedor:", e)
+print("----- LOG DEL CONTENEDOR -----")
+print(file_text or "(sin log en contenedor)")
+print("----- FIN LOG DEL CONTENEDOR -----")
+if proc.poll() is None:
+    proc.kill()
+try:
+    console, _ = proc.communicate(timeout=10)
+except Exception:
+    console = console or ""
+console = (console or "") + "\n" + (file_text or "")
 
 print("----- CONSOLA DE LA APP -----")
 print((console or "(sin salida)")[-5000:])

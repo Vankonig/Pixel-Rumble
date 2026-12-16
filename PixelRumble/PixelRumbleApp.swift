@@ -44,6 +44,8 @@ final class GameViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SmokeLog.reset()
+        SmokeLog.log("PIXEL_SMOKE boot ok")
         view.backgroundColor = UIColor(red: 0.16, green: 0.08, blue: 0.28, alpha: 1)
         guard let skView = view as? SKView else { return }
         skView.ignoresSiblingOrder = true
@@ -78,6 +80,21 @@ final class GameViewController: UIViewController {
         if didPresentScene { return }
         guard let skView = view as? SKView else { return }
         let bounds = skView.bounds.size
+        if SmokeLog.enabled {
+            // En el simulador headless la rotacion a landscape puede no
+            // llegar nunca y la escena no se presentaba (run #3: app viva,
+            // cero marcadores). En smoke presentamos con tamano landscape.
+            if bounds.width < 150 || bounds.height < 150 { return }
+            didPresentScene = true
+            let size = CGSize(width: max(bounds.width, bounds.height),
+                              height: min(bounds.width, bounds.height))
+            let scene = GameScene(size: size)
+            scene.scaleMode = .resizeFill
+            gameScene = scene
+            skView.presentScene(scene)
+            scene.applySafeAreaInsets(effectiveSafeAreaInsets())
+            return
+        }
         // Landscape: esperamos a tener ancho mayor que alto de verdad.
         if bounds.width < 300 || bounds.height < 150 || bounds.width <= bounds.height { return }
         didPresentScene = true

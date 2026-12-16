@@ -1,5 +1,37 @@
 import SpriteKit
 import UIKit
+import Foundation
+
+// Marcadores del smoke test de CI. Se escriben a un archivo en Documents
+// (pixel-smoke.log) ademas de stdout: en el run #3 (2026-12-16) la consola
+// de simctl salio vacia y ningun marcador llego, aunque la app seguia viva.
+// El archivo en el contenedor es la via robusta; el script lo lee directo.
+enum SmokeLog {
+    static var enabled: Bool {
+        ProcessInfo.processInfo.arguments.contains("--pixel-smoke")
+    }
+    static var fileURL: URL? {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("pixel-smoke.log")
+    }
+    static func reset() {
+        guard enabled, let url = fileURL else { return }
+        try? "".write(to: url, atomically: true, encoding: .utf8)
+    }
+    static func log(_ line: String) {
+        guard enabled else { return }
+        print(line)
+        FileHandle.standardOutput.write(Data((line + "\n").utf8))
+        guard let url = fileURL else { return }
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(Data((line + "\n").utf8))
+            try? handle.close()
+        } else {
+            try? (line + "\n").write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+}
 
 // Pixel Rumble — Alpha 0.1
 // Pelea en plataformas estilo Smash Bros.: porcentaje, empuje que crece
@@ -208,18 +240,18 @@ final class GameScene: SKScene {
         addChild(controlsNode)
         overlayNode.zPosition = 1000
         addChild(overlayNode)
-        smokeMode = ProcessInfo.processInfo.arguments.contains("--pixel-smoke")
+        smokeMode = SmokeLog.enabled
         SoundEngine.shared.start()
         buildArena()
         showTitle()
         if smokeMode {
-            print("PIXEL_SMOKE menu ok")
+            SmokeLog.log(screen == .title ? "PIXEL_SMOKE menu ok" : "PIXEL_SMOKE FALLO menu")
             // Entra directo a una pelea contra CPU para el smoke test.
             mode = .cpu
             p1Kind = .caona
             p2Kind = .quebrantador
             startMatch()
-            print("PIXEL_SMOKE pelea ok")
+            SmokeLog.log(fighters.count == 2 && (screen == .countdown || screen == .fight) ? "PIXEL_SMOKE pelea ok" : "PIXEL_SMOKE FALLO pelea")
         }
     }
 
@@ -2043,33 +2075,33 @@ final class GameScene: SKScene {
             smokeStep = 1
             inputs[0].moveX = 0.9
             inputs[0].press("a")
-            print("PIXEL_SMOKE controles ok")
+            SmokeLog.log(screen == .fight ? "PIXEL_SMOKE controles ok" : "PIXEL_SMOKE FALLO controles")
         } else if smokeStep == 1 && smokeTimer > 5.2 {
             smokeStep = 2
             inputs[0].moveX = 0
             inputs[0].press("jump")
             inputs[0].press("b")
-            print("PIXEL_SMOKE especiales ok")
+            SmokeLog.log(screen == .fight ? "PIXEL_SMOKE especiales ok" : "PIXEL_SMOKE FALLO especiales")
         } else if smokeStep == 2 && smokeTimer > 6.2 {
             smokeStep = 3
             if screen == .fight {
                 showPause()
-                print("PIXEL_SMOKE pausa ok")
+                SmokeLog.log(screen == .paused ? "PIXEL_SMOKE pausa ok" : "PIXEL_SMOKE FALLO pausa")
             }
         } else if smokeStep == 3 && smokeTimer > 7.2 {
             smokeStep = 4
             handleMenuAction("resume")
             if screen == .fight {
-                print("PIXEL_SMOKE reanudar ok")
+                SmokeLog.log("PIXEL_SMOKE reanudar ok")
             } else {
-                print("PIXEL_SMOKE FALLO reanudar")
+                SmokeLog.log("PIXEL_SMOKE FALLO reanudar")
             }
             inputs[0].moveX = -0.9
         } else if smokeStep == 4 && smokeTimer > 9.0 {
             smokeStep = 5
             inputs[0].moveX = 0
             if fighters.count == 2 {
-                print("PIXEL_SMOKE estado p1=\(Int(fighters[0].percent)) p2=\(Int(fighters[1].percent)) ok")
+                SmokeLog.log("PIXEL_SMOKE estado p1=\(Int(fighters[0].percent)) p2=\(Int(fighters[1].percent)) ok")
             }
         }
     }
