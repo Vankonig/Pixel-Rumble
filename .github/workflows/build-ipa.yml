@@ -1,0 +1,171 @@
+name: Build unsigned IPA
+
+# Pixel Rumble — Alpha 0.1 (0.1.0)
+# Compila un IPA sin firmar y, además del artifact, deja el resultado
+# commiteado en ci-output/ para poder recogerlo sin acceso a la UI de Actions:
+#   - Éxito: ci-output/build-status.txt + ci-output/ipa-chunk-000.b64, -001, ...
+#            (el IPA en base64, partido en trozos de ~180 KB).
+#            Para reconstruirlo:  cat ci-output/ipa-chunk-*.b64 | base64 -d > PixelRumble.ipa
+#            (en macOS:            cat ci-output/ipa-chunk-*.b64 | base64 -D -o PixelRumble.ipa)
+#   - Fallo: ci-output/build-status.txt + ci-output/error-log.txt
+#            (últimas ~300 líneas del log de xcodebuild).
+# El push de ci-output no re-dispara el workflow: paths-ignore + [skip ci].
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'ci-output/**'
+
+permissions:
+  contents: write
+
+# Un build a la vez, para que dos runs no se peleen al pushear ci-output.
+concurrency:
+  group: build-ipa
+  cancel-in-progress: false
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    env:
+      RUN_NUMBER: ${{ github.run_number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      COMMIT_SHA: ${{ github.sha }}
+      BRANCH_NAME: ${{ github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Decode icon and font assets
+        run: |
+          set -e
+          mkdir -p PixelRumble/Assets.xcassets/AppIcon.appiconset PixelRumble/Fonts
+          tail -n +2 AssetsBase64/icon-1024.png.b64 | base64 -D -o PixelRumble/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          tail -n +2 AssetsBase64/PressStart2P-Regular.ttf.b64 | base64 -D -o PixelRumble/Fonts/PressStart2P-Regular.ttf
+          ls -la PixelRumble/Assets.xcassets/AppIcon.appiconset PixelRumble/Fonts
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      # XcodeGen va dentro de este paso a propósito: si falla la generación
+      # del proyecto, el error también queda en ci-output/error-log.txt.
+      - name: Generate project + build unsigned app (captura el log, no falla todavía)
+        id: build
+        run: |
+          set +e
+          { xcodegen generate && xcodebuild \
+            -project PixelRumble.xcodeproj \
+            -scheme PixelRumble \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build; } 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          echo "xcodebuild terminó con código: $code"
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Package IPA
+        if: steps.build.outputs.exit_code == '0'
+        run: |
+          set -e
+          rm -rf Payload PixelRumble.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/PixelRumble.app Payload/
+          zip -r PixelRumble.ipa Payload > /dev/null
+          ls -lh PixelRumble.ipa
+
+      - name: Upload IPA artifact
+        if: steps.build.outputs.exit_code == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PixelRumble-IPA
+          path: PixelRumble.ipa
+          if-no-files-found: error
+
+      - name: Publicar IPA en ci-output (éxito)
+        if: steps.build.outputs.exit_code == '0'
+        run: |
+          set -e
+          mkdir -p ci-output
+          # Fuera trozos y logs de runs anteriores, para no mezclar builds.
+          rm -f ci-output/ipa-chunk-*.b64 ci-output/error-log.txt
+          base64 -i PixelRumble.ipa -o /tmp/PixelRumble.ipa.b64
+          # python3 en vez de split: el split de macOS no garantiza sufijos
+          # numéricos (-d es de GNU), y queremos ipa-chunk-000.b64, -001, ...
+          python3 - <<'PY'
+          import os
+          data = open('/tmp/PixelRumble.ipa.b64', 'rb').read()
+          # base64 de macOS puede traer saltos de línea; se quitan para que
+          # los trozos concatenados sean un base64 limpio de una sola pieza.
+          data = b''.join(data.split())
+          size = 180000
+          chunks = [data[i:i + size] for i in range(0, len(data), size)] or [b'']
+          for index, chunk in enumerate(chunks):
+              path = os.path.join('ci-output', 'ipa-chunk-%03d.b64' % index)
+              with open(path, 'wb') as f:
+                  f.write(chunk)
+                  f.write(b'\n')
+          print(len(chunks))
+          PY
+          CHUNKS=$(ls ci-output/ipa-chunk-*.b64 | wc -l | tr -d ' ')
+          IPA_BYTES=$(stat -f%z PixelRumble.ipa)
+          IPA_SHA256=$(shasum -a 256 PixelRumble.ipa | awk '{print $1}')
+          {
+            echo "result: success"
+            echo "run_number: $RUN_NUMBER"
+            echo "run_url: $RUN_URL"
+            echo "sha: $COMMIT_SHA"
+            echo "ipa_file: PixelRumble.ipa"
+            echo "ipa_bytes: $IPA_BYTES"
+            echo "ipa_sha256: $IPA_SHA256"
+            echo "chunks: $CHUNKS"
+            echo "chunk_pattern: ci-output/ipa-chunk-%03d.b64"
+            echo "rebuild: cat ci-output/ipa-chunk-*.b64 | base64 -d > PixelRumble.ipa"
+          } > ci-output/build-status.txt
+          cat ci-output/build-status.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ci-output
+          if git diff --cached --quiet; then
+            echo "ci-output sin cambios; nada que commitear."
+          else
+            git commit -m "ci: IPA de Pixel Rumble (run $RUN_NUMBER) [skip ci]"
+            git push origin "HEAD:$BRANCH_NAME"
+          fi
+
+      - name: Publicar error en ci-output y fallar el job
+        if: steps.build.outputs.exit_code != '0'
+        run: |
+          mkdir -p ci-output
+          # Sin trozos viejos: que nadie recoja un IPA de otro build creyendo que es este.
+          rm -f ci-output/ipa-chunk-*.b64
+          {
+            echo "result: failure"
+            echo "run_number: $RUN_NUMBER"
+            echo "run_url: $RUN_URL"
+            echo "sha: $COMMIT_SHA"
+            echo "xcodebuild_exit_code: ${{ steps.build.outputs.exit_code }}"
+            echo "error_log: ci-output/error-log.txt (últimas 300 líneas de xcodebuild)"
+          } > ci-output/build-status.txt
+          if [ -f build.log ]; then
+            tail -n 300 build.log > ci-output/error-log.txt
+          else
+            echo "No se generó build.log (xcodebuild no llegó a arrancar)." > ci-output/error-log.txt
+          fi
+          cat ci-output/build-status.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ci-output
+          if git diff --cached --quiet; then
+            echo "ci-output sin cambios; nada que commitear."
+          else
+            git commit -m "ci: build falló (run $RUN_NUMBER), ver ci-output/error-log.txt [skip ci]"
+            git push origin "HEAD:$BRANCH_NAME"
+          fi
+          echo "::error::xcodebuild falló. Log en ci-output/error-log.txt"
+          exit 1
