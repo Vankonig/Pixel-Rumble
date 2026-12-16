@@ -1,5 +1,6 @@
 import SpriteKit
 import UIKit
+import GameController
 import Foundation
 
 // Marcadores del smoke test de CI. Se escriben a un archivo en Documents
@@ -389,6 +390,13 @@ final class GameScene: SKScene {
         overlayNode.zPosition = 1000
         addChild(overlayNode)
         smokeMode = SmokeLog.enabled
+        setupControllers()
+        let pl = label("", size: 10, color: SKColor(red: 0.55, green: 1, blue: 0.65, alpha: 1))
+        pl.zPosition = 2000
+        pl.horizontalAlignmentMode = .left
+        addChild(pl)
+        padLabel = pl
+        updatePadLabel()
         SoundEngine.shared.start()
         buildArena()
         showTitle()
@@ -763,6 +771,11 @@ final class GameScene: SKScene {
                             color: SKColor.white.withAlphaComponent(0.75))
         version.position = CGPoint(x: W - 58, y: 20)
         overlayNode.addChild(version)
+        let padHelp = label(t("CONTROLES: XBOX · PLAYSTATION · SWITCH PRO · BACKBONE",
+                              "CONTROLLERS: XBOX · PLAYSTATION · SWITCH PRO · BACKBONE"),
+                            size: 9, color: SKColor.white.withAlphaComponent(0.8))
+        padHelp.position = CGPoint(x: W / 2, y: 20)
+        overlayNode.addChild(padHelp)
         // Hojas/partículas flotando sobre el atardecer.
         for i in 0..<22 {
             let leaf = SKSpriteNode(color: SKColor(red: 1, green: 0.75, blue: 0.35, alpha: 0.8),
@@ -1225,6 +1238,7 @@ final class GameScene: SKScene {
             worldNode.addChild(f.node)
             updateFighterVisual(f, dt: 0)
         }
+        menuHighlight?.isHidden = true
         layoutHUD()
         layoutControls()
         screen = .countdown
@@ -1344,15 +1358,21 @@ final class GameScene: SKScene {
         controlsNode.addChild(pause)
 
         if mode != .twoPlayers {
+            if pads[0] == nil {
             layoutPlayerControls(player: 0, joystickCenter: CGPoint(x: 96 + safeInsets.left, y: 92),
                                  buttonsCenter: CGPoint(x: W - 118 - safeInsets.right, y: 96),
                                  scale: 1.0)
+            }
         } else {
             // 2P mismo equipo: P1 mitad izquierda, P2 mitad derecha.
-            layoutPlayerControls(player: 0, joystickCenter: CGPoint(x: 74 + safeInsets.left, y: 80),
-                                 buttonsCenter: CGPoint(x: W * 0.36, y: 84), scale: 0.82)
-            layoutPlayerControls(player: 1, joystickCenter: CGPoint(x: W - 74 - safeInsets.right, y: 80),
-                                 buttonsCenter: CGPoint(x: W * 0.64, y: 84), scale: 0.82)
+            if pads[0] == nil {
+                layoutPlayerControls(player: 0, joystickCenter: CGPoint(x: 74 + safeInsets.left, y: 80),
+                                     buttonsCenter: CGPoint(x: W * 0.36, y: 84), scale: 0.82)
+            }
+            if pads[1] == nil {
+                layoutPlayerControls(player: 1, joystickCenter: CGPoint(x: W - 74 - safeInsets.right, y: 80),
+                                     buttonsCenter: CGPoint(x: W * 0.64, y: 84), scale: 0.82)
+            }
         }
     }
 
@@ -1410,6 +1430,159 @@ final class GameScene: SKScene {
         ultButtons[player] = ult
     }
 
+
+    // MARK: - Controles fisicos (GameController)
+    // Xbox, PlayStation DualSense/DualShock, Switch Pro, Backbone One y
+    // MFi entran como extendedGamepad. Deteccion automatica en caliente:
+    // al conectar se ocultan los botones digitales de ese jugador; al
+    // desconectar vuelven sin interrumpir la pelea.
+    func setupControllers() {
+        let nc = NotificationCenter.default
+        nc.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] _ in
+            self?.refreshPads()
+        }
+        nc.addObserver(forName: .GCControllerDidDisconnect, object: nil, queue: .main) { [weak self] _ in
+            self?.refreshPads()
+        }
+        GCController.startWirelessControllerDiscovery(completionHandler: nil)
+        refreshPads()
+    }
+
+    func refreshPads() {
+        let found = GCController.controllers().filter { $0.extendedGamepad != nil }
+        let before = pads.compactMap { $0 }.count
+        pads = [found.first, found.count > 1 ? found[1] : nil]
+        padPrev = [[:], [:]]
+        if pads.compactMap({ $0 }).count != before {
+            if screen == .fight || screen == .countdown { layoutControls() }
+            updatePadLabel()
+        }
+    }
+
+    func padName(_ c: GCController) -> String {
+        let v = (c.vendorName ?? "") + " " + c.productCategory
+        if v.lowercased().contains("backbone") { return "Backbone" }
+        if v.lowercased().contains("xbox") { return "Xbox" }
+        if v.lowercased().contains("dualsense") || v.lowercased().contains("dualshock")
+            || v.lowercased().contains("playstation") { return "PlayStation" }
+        if v.lowercased().contains("switch") || v.lowercased().contains("nintendo") {
+            return "Switch Pro"
+        }
+        return c.vendorName ?? t("Control", "Controller")
+    }
+
+    func updatePadLabel() {
+        let names = pads.enumerated().compactMap { i, c in
+            c.map { "P\(i + 1) \(padName($0))" }
+        }
+        padLabel?.text = names.isEmpty ? "" : "🎮 " + names.joined(separator: "  ")
+        padLabel?.position = CGPoint(x: 12 + safeInsets.left, y: H - 18)
+    }
+
+    func pollControllers() {
+        updatePadLabel()
+        for player in 0..<2 {
+            guard let pad = pads[player]?.extendedGamepad else { continue }
+            let input = inputs[player]
+            // Movimiento: stick izquierdo o d-pad.
+            var mx = CGFloat(pad.leftThumbstick.xAxis.value)
+            var my = CGFloat(pad.leftThumbstick.yAxis.value)
+            if pad.dpad.left.isPressed { mx = -1 }
+            if pad.dpad.right.isPressed { mx = 1 }
+            if pad.dpad.up.isPressed { my = 1 }
+            if pad.dpad.down.isPressed { my = -1 }
+            if abs(mx) < 0.18 { mx = 0 }
+            if abs(my) < 0.18 { my = 0 }
+            if screen == .fight || screen == .countdown {
+                input.moveX = mx
+                input.moveY = my
+            }
+            // Mapeo: X ataque/combo, B especial direccional, A salto,
+            // Y agarre, RB/RT escudo, LB esquiva (escudo+direccion),
+            // LT ultimate, Menu pausa.
+            let map: [(String, Bool)] = [
+                ("a", pad.buttonX.isPressed),
+                ("b", pad.buttonB.isPressed),
+                ("jump", pad.buttonA.isPressed),
+                ("grab", pad.buttonY.isPressed),
+                ("shield", pad.rightShoulder.isPressed || pad.rightTrigger.isPressed
+                    || pad.leftShoulder.isPressed),
+                ("ult", pad.leftTrigger.isPressed),
+            ]
+            for (name, down) in map {
+                let was = padPrev[player][name] ?? false
+                if down && !was { input.press(name) }
+                if !down && was { input.release(name) }
+                padPrev[player][name] = down
+            }
+            // Pausa con Menu/Start.
+            let menuDown = pad.buttonMenu.isPressed
+            if menuDown && !(padPrev[player]["menu"] ?? false) {
+                if screen == .fight { showPause() }
+                else if screen == .paused { handleMenuAction("resume") }
+            }
+            padPrev[player]["menu"] = menuDown
+            // Navegacion de menus solo con el control de P1 (o el de P2
+            // en su pantalla de seleccion).
+            let navPlayer = screen == .selectP2 ? 1 : 0
+            if player == navPlayer && screen != .fight && screen != .countdown {
+                pollMenuNav(pad: pad, mx: mx, my: my)
+            }
+        }
+    }
+
+    func pollMenuNav(pad: GCExtendedGamepad, mx: CGFloat, my: CGFloat) {
+        guard !menuButtons.isEmpty else { return }
+        menuCursor = max(0, min(menuCursor, menuButtons.count - 1))
+        func edge(_ key: String, _ down: Bool) -> Bool {
+            let was = menuPrev[key] ?? false
+            menuPrev[key] = down
+            return down && !was
+        }
+        var moved = false
+        if edge("right", mx > 0.6) { menuCursor = min(menuCursor + 1, menuButtons.count - 1); moved = true }
+        if edge("left", mx < -0.6) { menuCursor = max(menuCursor - 1, 0); moved = true }
+        if edge("down", my < -0.6) { menuCursor = min(menuCursor + 4, menuButtons.count - 1); moved = true }
+        if edge("up", my > 0.6) { menuCursor = max(menuCursor - 4, 0); moved = true }
+        if moved { SoundEngine.shared.select() }
+        // Marco de cursor manga sobre el boton actual.
+        if menuHighlight == nil {
+            let hl = SKShapeNode(rectOf: CGSize(width: 10, height: 10), cornerRadius: 8)
+            hl.fillColor = .clear
+            hl.strokeColor = SKColor(red: 1, green: 0.82, blue: 0.25, alpha: 1)
+            hl.lineWidth = 3
+            hl.zPosition = 1500
+            addChild(hl)
+            menuHighlight = hl
+        }
+        let rect = menuButtons[menuCursor].rect
+        menuHighlight?.isHidden = false
+        menuHighlight?.path = CGPath(roundedRect: CGRect(x: -rect.width / 2 - 4,
+                                                         y: -rect.height / 2 - 4,
+                                                         width: rect.width + 8,
+                                                         height: rect.height + 8),
+                                     cornerWidth: 10, cornerHeight: 10, transform: nil)
+        menuHighlight?.position = CGPoint(x: rect.midX, y: rect.midY)
+        if edge("confirm", pad.buttonA.isPressed) {
+            handleMenuAction(menuButtons[menuCursor].action)
+            menuCursor = 0
+        }
+        if edge("cancel", pad.buttonB.isPressed) {
+            switch screen {
+            case .selectP1, .arenaSelect, .versus: handleMenuAction("back_title")
+            case .selectP2: handleMenuAction("back_select")
+            case .paused: handleMenuAction("resume")
+            case .ended: handleMenuAction("quit")
+            default: break
+            }
+            menuCursor = 0
+        }
+        if edge("skin", pad.buttonY.isPressed) {
+            if screen == .selectP1 { handleMenuAction("skin_p1") }
+            if screen == .selectP2 { handleMenuAction("skin_p2") }
+        }
+    }
+
     // MARK: - Táctil
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -1441,7 +1614,7 @@ final class GameScene: SKScene {
                 }
                 if handled { continue }
                 // ¿Joystick? Zona amplia alrededor de la base de cada jugador.
-                let players = mode != .twoPlayers ? [0] : [0, 1]
+                let players = (mode != .twoPlayers ? [0] : [0, 1]).filter { pads[$0] == nil }
                 for player in players {
                     let base = joystickBase[player]
                     if hypot(loc.x - base.x, loc.y - base.y) < 110 {
@@ -2583,6 +2756,7 @@ final class GameScene: SKScene {
         lastTime = currentTime
 
         if smokeMode { updateSmoke(dt: dt) }
+        pollControllers()
 
         switch screen {
         case .countdown:
