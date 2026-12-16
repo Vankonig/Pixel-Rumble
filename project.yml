@@ -1,0 +1,56 @@
+name: PixelRumble
+options:
+  bundleIdPrefix: com.vankonig
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+targets:
+  PixelRumble:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: PixelRumble
+    info:
+      path: PixelRumble/Info.plist
+      properties:
+        CFBundleDisplayName: Pixel Rumble
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UIAppFonts:
+          - PressStart2P-Regular.ttf
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vankonig.pixelrumble
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+    postBuildScripts:
+      - name: Smoke test de arranque y pelea en simulador
+        script: bash "$SRCROOT/tools/smoke-test.sh"
+        basedOnDependencyAnalysis: false
+
+schemes:
+  PixelRumble:
+    build:
+      targets:
+        PixelRumble: all
+    run:
+      config: Debug
+    archive:
+      config: Release
