@@ -1,0 +1,265 @@
+⚙️  Generating plists...
+⚙️  Generating project...
+⚙️  Writing project...
+Created project at /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble.xcodeproj
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild -project PixelRumble.xcodeproj -scheme PixelRumble -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+    CODE_SIGNING_REQUIRED = NO
+    SDKROOT = iphoneos26.5
+
+2026-12-16 21:31:08.509 xcodebuild[13954:38528]  IDEDownloadableMetalToolchainCoordinator: Failed to remount the Metal Toolchain: Mount failed because of dissent: Mount is still un use. Reason: a device is (already) in use (kDAReturnBusy)
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+{ platform:iOS Simulator, arch:x86_64, id:F61E8FBB-AEBF-4918-AE1A-9514EF9ED584, OS:26.2, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:9637C233-16EF-4372-8590-FBC006F80103, OS:26.4.1, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:39B14BC0-71EB-4712-B7AF-9C6973612B0C, OS:26.5, name:iPad (A16) }
+{ platform:iOS Simulator, arch:x86_64, id:11D0738C-55C2-4D6A-BAAB-071ED71EAFCA, OS:26.2, name:iPad Air 11-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:F509C18C-5F5A-4B71-BCFA-4E9E96609840, OS:26.4.1, name:iPad Air 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:BEDD5AA1-EB64-41FC-A300-83A0CF67F0A9, OS:26.5, name:iPad Air 11-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:9AD8E977-A587-46D2-A7B0-96E595EBE746, OS:26.2, name:iPad Air 13-inch (M3) }
+{ platform:iOS Simulator, arch:x86_64, id:227A6D97-9314-4D2C-A43D-A0B54FD11BB1, OS:26.4.1, name:iPad Air 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:5CF50FB0-EEA9-4580-A395-D14370CD1697, OS:26.5, name:iPad Air 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:ABB38ECE-5451-4ADC-83D3-35C63C31CC40, OS:26.2, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:E668671C-9F86-4FD6-B055-87A3FA12ED7E, OS:26.4.1, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:508E5B4B-2C4A-4BED-90A7-8A7928D7D0DB, OS:26.5, name:iPad Pro 11-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:5220B085-1053-4100-AAD6-11DF899F10A7, OS:26.2, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:71DB10C1-115A-4A33-82AE-6ABD9FCBE02D, OS:26.4.1, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:472EB7FE-04A5-46BC-9E86-A83A5E2629E4, OS:26.5, name:iPad Pro 13-inch (M5) }
+{ platform:iOS Simulator, arch:x86_64, id:9CEE3D85-038A-488C-BE73-2CA062ABE532, OS:26.2, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:8C786CBB-A4DC-4159-B685-09F55D0AF929, OS:26.4.1, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:0FB47721-D724-4AD5-B653-51363EEBC0C5, OS:26.5, name:iPad mini (A17 Pro) }
+{ platform:iOS Simulator, arch:x86_64, id:B4A0BA31-EB87-456E-B22E-E81BD21D8371, OS:26.2, name:iPhone 16e }
+{ platform:iOS Simulator, arch:x86_64, id:E4FB0B02-3768-4C01-9AA0-4D6365435D28, OS:26.2, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:3A82B4F9-81E4-4343-BDA2-FC10606B3B0F, OS:26.4.1, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:1D3692EB-7A9B-4E0B-83C2-B07525C09FA4, OS:26.5, name:iPhone 17 }
+{ platform:iOS Simulator, arch:x86_64, id:F09C5D25-D9B6-43EC-8827-7DF5E0A39D10, OS:26.2, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:8FF25959-D75C-47F8-864C-2ACF7B27C783, OS:26.4.1, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:6BB964B5-D0D5-4AEB-AFAE-2F834031F90B, OS:26.5, name:iPhone 17 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:F695C8EA-25A5-4BAB-B363-30F8A5DFC27B, OS:26.2, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:B35207D8-993B-47CC-B734-2BD17AC3DD13, OS:26.4.1, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:28E6106C-0B34-4692-AED5-B4F14F964D44, OS:26.5, name:iPhone 17 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:D7611D5D-3BEA-4FC9-A905-77FDA54949F9, OS:26.4.1, name:iPhone 17e }
+{ platform:iOS Simulator, arch:x86_64, id:5920BBF1-DB94-4122-AF51-C5DAA5A0C4B4, OS:26.5, name:iPhone 17e }
+{ platform:iOS Simulator, arch:x86_64, id:EF25A2F0-08F9-431D-9867-F56CAD3753F0, OS:26.2, name:iPhone Air }
+{ platform:iOS Simulator, arch:x86_64, id:D4E4830F-A87E-4CA7-90BF-131D8B7250B7, OS:26.4.1, name:iPhone Air }
+{ platform:iOS Simulator, arch:x86_64, id:37467634-7913-4FB7-B7B1-B475042D827F, OS:26.5, name:iPhone Air }
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'PixelRumble' in project 'PixelRumble' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: 29828c10404507b3fa81562a8e96b0c5
+Build description path: /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/XCBuildData/29828c10404507b3fa81562a8e96b0c5.xcbuilddata
+CreateBuildDirectory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products
+
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -o /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex
+
+CreateBuildDirectory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos
+
+CreateBuildDirectory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble-5701225406ca74958000c1eba0a3b9eb-VFS-iphoneos/all-product-headers.yaml
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble.xcodeproj
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble-5701225406ca74958000c1eba0a3b9eb-VFS-iphoneos/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble.xcodeproj
+    builtin-create-build-directory /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble.hmap (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble.DependencyStaticMetadataFileList (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble.DependencyMetadataFileList (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-project-headers.hmap (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-own-target-headers.hmap (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-generated-files.hmap (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-all-target-headers.hmap (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-all-non-framework-target-headers.hmap (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble_const_extract_protocols.json (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble.SwiftFileList (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble.SwiftConstValuesFileList (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble.LinkFileList (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble-OutputFileMap.json (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    write-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble-OutputFileMap.json
+
+MkDir /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    /bin/mkdir -p /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+MkDir /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_output/thinned (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    /bin/mkdir -p /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_output/thinned
+
+MkDir /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_output/unthinned (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    /bin/mkdir -p /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_output/unthinned
+
+GenerateAssetSymbols /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Assets.xcassets (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Assets.xcassets --compile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_generated_info.plist --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --platform iphoneos --bundle-identifier com.vankonig.pixelrumble --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+CoreGraphics PDF has logged an error. Set environment variable "CG_PDF_VERBOSE" to learn more.
+Entity: line 1: parser error : Start tag expected, '<' not found
+\271D־\344RYUX
+^
+Entity: line 1: parser error : Start tag expected, '<' not found
+\271D־\344RYUX
+^
+CoreSVG has logged an error. Set environment variable "CORESVG_VERBOSE" to learn more.
+/* com.apple.actool.compilation-results */
+/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/art04part-03.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art04part-03.b64 (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art04part-03.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/art04part-02.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art04part-02.b64 (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art04part-02.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/art04part-01.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art04part-01.b64 (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art04part-01.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/art04part-00.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art04part-00.b64 (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art04part-00.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/art03part-03.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art03part-03.b64 (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art03part-03.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/art03part-02.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art03part-02.b64 (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art03part-02.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/art03part-01.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art03part-01.b64 (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art03part-01.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/art03part-00.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art03part-00.b64 (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art03part-00.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/art02.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art02.b64 (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/art02.b64 /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/PressStart2P-Regular.ttf /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Fonts/PressStart2P-Regular.ttf (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Fonts/PressStart2P-Regular.ttf /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CpResource /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app/PressStart2P-OFL.txt /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Fonts/PressStart2P-OFL.txt (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Fonts/PressStart2P-OFL.txt /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app
+
+CompileAssetCatalogVariant thinned /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Assets.xcassets (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Assets.xcassets --compile /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --platform iphoneos
+CoreGraphics PDF has logged an error. Set environment variable "CG_PDF_VERBOSE" to learn more.
+Entity: line 1: parser error : Start tag expected, '<' not found
+\271D־\344RYUX
+^
+Entity: line 1: parser error : Start tag expected, '<' not found
+\271D־\344RYUX
+^
+CoreSVG has logged an error. Set environment variable "CORESVG_VERBOSE" to learn more.
+/* com.apple.actool.errors */
+/Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Assets.xcassets: error: The stickers icon set, app icon set, or icon stack named "AppIcon" did not have any applicable content.
+/* com.apple.actool.compilation-results */
+/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/assetcatalog_generated_info.plist_thinned
+
+
+SwiftDriver PixelRumble normal arm64 com.apple.xcode.tools.swift.compiler (in target 'PixelRumble' from project 'PixelRumble')
+    cd /Users/runner/work/Pixel-Rumble/Pixel-Rumble
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name PixelRumble -O -whole-module-optimization @/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -target arm64-apple-ios16.0 -g -module-cache-path /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos -F /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos -c -num-threads 4 -Xcc -ivfsstatcache -Xcc /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -output-file-map /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-generated-files.hmap -Xcc -I/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-own-target-headers.hmap -Xcc -I/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/PixelRumble-project-headers.hmap -Xcc -I/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Intermediates.noindex/PixelRumble.build/Release-iphoneos/PixelRumble.build/Objects-normal/arm64/PixelRumble-Swift.h -working-directory /Users/runner/work/Pixel-Rumble/Pixel-Rumble -no-emit-module-separately-wmo
+
+** BUILD FAILED **
+
+
+The following build commands failed:
+	CompileAssetCatalogVariant thinned /Users/runner/work/Pixel-Rumble/Pixel-Rumble/build/Build/Products/Release-iphoneos/PixelRumble.app /Users/runner/work/Pixel-Rumble/Pixel-Rumble/PixelRumble/Assets.xcassets (in target 'PixelRumble' from project 'PixelRumble')
+	Building project PixelRumble with scheme PixelRumble and configuration Release
+(2 failures)
