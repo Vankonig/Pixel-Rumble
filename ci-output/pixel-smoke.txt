@@ -1,0 +1,2 @@
+smoke test Pixel Rumble Alpha 0.1: simulador iPhone Air (com.apple.CoreSimulator.SimRuntime.iOS-26-5)
+(sin marcadores)

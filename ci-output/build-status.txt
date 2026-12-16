@@ -1,0 +1,6 @@
+result: failure
+run_number: 3
+run_url: https://github.com/Vankonig/Pixel-Rumble/actions/runs/49865378931
+sha: a6285c334aa717cc84d79023d6820cf33fb17413
+xcodebuild_exit_code: 65
+error_log: ci-output/error-log.txt (últimas 300 líneas de xcodebuild)
