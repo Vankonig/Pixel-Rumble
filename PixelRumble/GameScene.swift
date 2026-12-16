@@ -373,6 +373,13 @@ final class GameScene: SKScene {
     var joystickBase: [CGPoint] = [.zero, .zero]
     var joystickKnobs: [SKShapeNode?] = [nil, nil]
     var ultButtons: [SKShapeNode?] = [nil, nil]
+    // Controles fisicos (Xbox, PlayStation, Switch Pro, Backbone, MFi)
+    var pads: [GCController?] = [nil, nil]
+    var padPrev: [[String: Bool]] = [[:], [:]]
+    var menuCursor = 0
+    var menuPrev: [String: Bool] = [:]
+    var padLabel: SKLabelNode?
+    var menuHighlight: SKShapeNode?
 
     var W: CGFloat { size.width }
     var H: CGFloat { size.height }
