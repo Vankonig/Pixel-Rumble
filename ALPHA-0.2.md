@@ -21,9 +21,12 @@ animación fluida de brazos y piernas en cada golpe, paso y salto.
   cargable/picante, aleteo/planeo, ultimate Minigun de Maíz) y Segis
   (burbujas moradas, recordatorio teledirigido, teletransporte de chat,
   modo silencio con contraataque, ultimate Resumen de las 6 a.m.).
-- 2 arenas con selector en versus: La Ceiba y The Farm House (granero
-  rojo, pacas de heno como plataformas, cerca, tractor, pozo, atardecer
-  dorado, gallinas de fondo que se espantan con ultimates, tema country).
+- 2 arenas con selector en versus: La Ceiba y The Farm House NOCTURNA
+  como la granja de Cluck or Die (cielo azul oscuro/morado con luna y
+  estrellas, granero rojo oscuro con faroles encendidos, casa con
+  ventanas cálidas, pacas de heno como plataformas, cerca, tractor,
+  pozo, luciérnagas, gallinas de fondo que se espantan con ultimates,
+  tema country). Fondo: art02/arena-farm-night.png.
 - Todo lo del 0.1 sigue: VS CPU 3 dificultades (IA para los 4, Pollo CPU
   mantiene distancia), VS local 2P, %/ring-out, 3 vidas o 2 minutos,
   escudo/esquiva/agarre/doble salto, ultimates, pausa que reanuda, ES/EN.
