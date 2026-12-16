@@ -33,14 +33,18 @@ enum SmokeLog {
     }
 }
 
-// Pixel Rumble — Alpha 0.1
+// Pixel Rumble — Alpha 0.2
 // Pelea en plataformas estilo Smash Bros.: porcentaje, empuje que crece
 // con el %, ring-out por los 4 lados, doble salto, escudo, esquiva,
-// agarre, especiales direccionales y ultimate. Arena La Ceiba, Caona y
-// Kukú contra El Quebrantador, ultra pixelado, landscape, touch.
+// agarre, especiales direccionales y ultimate. 4 luchadores animados con
+// hojas de sprites de 9 frames (idle, correr x2, salto, caída, aterrizaje,
+// anticipación, golpe, daño) en pixel art detallado estilo arreglo A:
+// Caona y Kukú, El Quebrantador, Pollo y Segis. Arenas La Ceiba y
+// The Farm House. Landscape, touch.
 
 enum Lang { case es, en }
-enum FighterKind { case caona, quebrantador }
+enum FighterKind { case caona, quebrantador, pollo, segis }
+enum ArenaKind { case ceiba, farm }
 enum GameMode { case cpu, twoPlayers }
 enum ScreenState { case title, selectP1, selectP2, versus, countdown, fight, paused, ended }
 enum MatchRule { case stocks, time }
@@ -115,16 +119,72 @@ final class Fighter {
     var respawnTimer: TimeInterval = 0
     var eliminated = false
     var walkCycle: TimeInterval = 0
+    var animTime: TimeInterval = 0
+    var landTimer: TimeInterval = 0
+    var silenceTimer: TimeInterval = 0
+    var currentFrame: String = ""
     var aiTimer: TimeInterval = 0
     var aiMoveX: CGFloat = 0
 
     var isCaona: Bool { kind == .caona }
-    var height: CGFloat { isCaona ? 92 : 138 }
-    var width: CGFloat { isCaona ? 62 : 96 }
-    var weight: CGFloat { isCaona ? 0.82 : 1.35 }
-    var runSpeed: CGFloat { isCaona ? 330 : 215 }
-    var airSpeed: CGFloat { isCaona ? 280 : 190 }
-    var jumpVel: CGFloat { isCaona ? 760 : 680 }
+    var artName: String {
+        switch kind {
+        case .caona: return "caona"
+        case .quebrantador: return "quebrantador"
+        case .pollo: return "pollo"
+        case .segis: return "segis"
+        }
+    }
+    // El Quebrantador mira a la izquierda en su hoja; los demás a la derecha.
+    var baseFacing: CGFloat { kind == .quebrantador ? -1 : 1 }
+    var height: CGFloat {
+        switch kind {
+        case .caona: return 104
+        case .quebrantador: return 146
+        case .pollo: return 92
+        case .segis: return 108
+        }
+    }
+    var width: CGFloat {
+        switch kind {
+        case .caona: return 62
+        case .quebrantador: return 92
+        case .pollo: return 66
+        case .segis: return 64
+        }
+    }
+    var weight: CGFloat {
+        switch kind {
+        case .caona: return 0.82
+        case .quebrantador: return 1.35
+        case .pollo: return 0.78
+        case .segis: return 0.95
+        }
+    }
+    var runSpeed: CGFloat {
+        switch kind {
+        case .caona: return 335
+        case .quebrantador: return 218
+        case .pollo: return 322
+        case .segis: return 298
+        }
+    }
+    var airSpeed: CGFloat {
+        switch kind {
+        case .caona: return 285
+        case .quebrantador: return 192
+        case .pollo: return 262
+        case .segis: return 268
+        }
+    }
+    var jumpVel: CGFloat {
+        switch kind {
+        case .caona: return 765
+        case .quebrantador: return 685
+        case .pollo: return 735
+        case .segis: return 745
+        }
+    }
     var pos: CGPoint {
         get { node.position }
         set { node.position = newValue }
@@ -138,18 +198,19 @@ final class Fighter {
     init(kind: FighterKind, player: Int) {
         self.kind = kind
         self.player = player
-        let tex = kind == .caona ? PixelSprites.caona : PixelSprites.quebrantador
+        let tex = Art02.texture("\(artName)-idle")
         sprite = SKSpriteNode(texture: tex)
         sprite.texture?.filteringMode = .nearest
-        let h: CGFloat = kind == .caona ? 92 : 138
-        let aspect = tex.size().width / max(tex.size().height, 1)
-        sprite.size = CGSize(width: h * aspect, height: h)
+        // Canvas de frame 420x380 con el personaje apoyado abajo.
+        let h = height * 1.16
+        sprite.size = CGSize(width: h * 420 / 380, height: h)
+        sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         node.addChild(sprite)
         if kind == .caona {
-            let kuku = SKSpriteNode(texture: PixelSprites.kuku)
+            let kuku = SKSpriteNode(texture: Art02.texture("kuku"))
             kuku.texture?.filteringMode = .nearest
-            kuku.size = CGSize(width: 34, height: 29)
-            kuku.position = CGPoint(x: -24, y: 30)
+            kuku.size = CGSize(width: 30, height: 26)
+            kuku.position = CGPoint(x: -26, y: 34)
             kuku.zPosition = 2
             node.addChild(kuku)
             kukuNode = kuku
@@ -189,6 +250,8 @@ final class GameScene: SKScene {
     var difficulty: Int = 1          // 0 fácil, 1 normal, 2 difícil
     var p1Kind: FighterKind = .caona
     var p2Kind: FighterKind = .quebrantador
+    var arena: ArenaKind = .ceiba
+    var farmChickens: [SKSpriteNode] = []
     var safeInsets = UIEdgeInsets.zero
     var smokeMode = false
     var smokeTimer: TimeInterval = 0
@@ -282,67 +345,27 @@ final class GameScene: SKScene {
 
     func buildArena() {
         worldNode.removeAllChildren()
-        // Bandas de atardecer ultra pixeladas.
-        let bands: [(CGFloat, SKColor)] = [
-            (1.00, SKColor(red: 0.23, green: 0.10, blue: 0.45, alpha: 1)),
-            (0.86, SKColor(red: 0.45, green: 0.14, blue: 0.55, alpha: 1)),
-            (0.74, SKColor(red: 0.72, green: 0.22, blue: 0.52, alpha: 1)),
-            (0.63, SKColor(red: 0.92, green: 0.35, blue: 0.38, alpha: 1)),
-            (0.53, SKColor(red: 0.98, green: 0.55, blue: 0.24, alpha: 1)),
-            (0.44, SKColor(red: 1.00, green: 0.72, blue: 0.28, alpha: 1)),
-            (0.36, SKColor(red: 0.55, green: 0.30, blue: 0.55, alpha: 1)),
-            (0.28, SKColor(red: 0.25, green: 0.22, blue: 0.55, alpha: 1)),
-            (0.00, SKColor(red: 0.13, green: 0.16, blue: 0.42, alpha: 1)),
-        ]
-        for i in 0..<bands.count {
-            let top = bands[i].0 * H
-            let bottom = i + 1 < bands.count ? bands[i + 1].0 * H : 0
-            let rect = SKSpriteNode(color: bands[i].1,
-                                    size: CGSize(width: W + 4, height: top - bottom + 2))
-            rect.position = CGPoint(x: W / 2, y: (top + bottom) / 2)
-            rect.zPosition = -100
-            worldNode.addChild(rect)
+        farmChickens = []
+        // Fondo detallado estilo arreglo A (sin personajes).
+        let bg = SKSpriteNode(texture: Art02.texture(arena == .ceiba ? "arena-ceiba" : "arena-farm"))
+        bg.texture?.filteringMode = .nearest
+        bg.size = CGSize(width: W + 4, height: H + 4)
+        bg.position = CGPoint(x: W / 2, y: H / 2)
+        bg.zPosition = -100
+        worldNode.addChild(bg)
+        if arena == .farm {
+            // Gallinas de fondo junto a la cerca; se espantan con ultimates.
+            for i in 0..<3 {
+                let hen = SKSpriteNode(texture: Art02.texture("pollo-idle"))
+                hen.texture?.filteringMode = .nearest
+                hen.size = CGSize(width: 44, height: 40)
+                hen.position = CGPoint(x: W * (0.68 + CGFloat(i) * 0.07), y: H * 0.335)
+                hen.zPosition = -80
+                worldNode.addChild(hen)
+                farmChickens.append(hen)
+            }
         }
-        // Sol pixelado.
-        let sun = SKSpriteNode(color: SKColor(red: 1, green: 0.85, blue: 0.35, alpha: 1),
-                               size: CGSize(width: H * 0.20, height: H * 0.20))
-        sun.position = CGPoint(x: W * 0.50, y: H * 0.47)
-        sun.zPosition = -95
-        worldNode.addChild(sun)
-        // Mar con brillos.
-        for i in 0..<26 {
-            let w = CGFloat(18 + (i * 37) % 46)
-            let glint = SKSpriteNode(color: SKColor(red: 1, green: 0.62, blue: 0.30, alpha: 0.75),
-                                     size: CGSize(width: w, height: 4))
-            glint.position = CGPoint(x: W * 0.30 + CGFloat((i * 53) % Int(max(W * 0.4, 60))),
-                                     y: H * 0.20 + CGFloat((i * 29) % Int(max(H * 0.16, 20))))
-            glint.zPosition = -94
-            worldNode.addChild(glint)
-        }
-        // Silueta de la Ceiba a la izquierda: tronco, raíces y copa.
-        let trunkColor = SKColor(red: 0.20, green: 0.11, blue: 0.07, alpha: 1)
-        let leafColor = SKColor(red: 0.08, green: 0.22, blue: 0.12, alpha: 1)
-        let trunk = SKSpriteNode(color: trunkColor, size: CGSize(width: W * 0.075, height: H * 0.78))
-        trunk.position = CGPoint(x: W * 0.085, y: H * 0.55)
-        trunk.zPosition = -90
-        worldNode.addChild(trunk)
-        for i in 0..<5 {
-            let root = SKSpriteNode(color: trunkColor,
-                                    size: CGSize(width: W * 0.035, height: H * 0.30))
-            root.position = CGPoint(x: W * (0.045 + CGFloat(i) * 0.022), y: H * 0.30)
-            root.zRotation = CGFloat(i - 2) * 0.22
-            root.zPosition = -90
-            worldNode.addChild(root)
-        }
-        for i in 0..<9 {
-            let leaf = SKSpriteNode(color: leafColor,
-                                    size: CGSize(width: W * 0.11, height: H * 0.13))
-            leaf.position = CGPoint(x: W * (0.02 + CGFloat(i % 3) * 0.075),
-                                    y: H * (0.86 + CGFloat(i / 3) * 0.07))
-            leaf.zPosition = -89
-            worldNode.addChild(leaf)
-        }
-        // Plataformas: principal piedra/oro, 2 laterales, 1 alta central.
+        // Plataformas alineadas con la física: principal + 2 laterales + 1 alta.
         let mainW = min(W * 0.74, 820)
         let mainTop = H * 0.30
         mainPlatform = CGRect(x: (W - mainW) / 2, y: mainTop - 26, width: mainW, height: 26)
@@ -362,6 +385,35 @@ final class GameScene: SKScene {
     }
 
     func drawPlatform(_ rect: CGRect, main: Bool) {
+        if arena == .farm && !main {
+            // Pacas de heno como plataformas flotantes.
+            let hay = SKColor(red: 0.92, green: 0.72, blue: 0.28, alpha: 1)
+            let hayDark = SKColor(red: 0.72, green: 0.52, blue: 0.16, alpha: 1)
+            let body = SKSpriteNode(color: hay, size: CGSize(width: rect.width, height: rect.height + 14))
+            body.position = CGPoint(x: rect.midX, y: rect.midY - 4)
+            body.zPosition = -50
+            worldNode.addChild(body)
+            for i in 0..<4 {
+                let band = SKSpriteNode(color: hayDark, size: CGSize(width: 7, height: rect.height + 14))
+                band.position = CGPoint(x: rect.minX + rect.width * (CGFloat(i) + 0.5) / 4, y: rect.midY - 4)
+                band.zPosition = -49
+                worldNode.addChild(band)
+            }
+            return
+        }
+        if arena == .farm && main {
+            let dirt = SKColor(red: 0.48, green: 0.33, blue: 0.18, alpha: 1)
+            let straw = SKColor(red: 0.95, green: 0.78, blue: 0.32, alpha: 1)
+            let body = SKSpriteNode(color: dirt, size: rect.size)
+            body.position = CGPoint(x: rect.midX, y: rect.midY)
+            body.zPosition = -50
+            worldNode.addChild(body)
+            let topBand = SKSpriteNode(color: straw, size: CGSize(width: rect.width, height: 7))
+            topBand.position = CGPoint(x: rect.midX, y: rect.maxY - 2)
+            topBand.zPosition = -49
+            worldNode.addChild(topBand)
+            return
+        }
         let stone = SKColor(red: 0.36, green: 0.30, blue: 0.34, alpha: 1)
         let stoneDark = SKColor(red: 0.24, green: 0.20, blue: 0.24, alpha: 1)
         let gold = SKColor(red: 0.91, green: 0.69, blue: 0.13, alpha: 1)
@@ -461,28 +513,31 @@ final class GameScene: SKScene {
                           color: SKColor(red: 1, green: 0.82, blue: 0.25, alpha: 1))
         title.position = CGPoint(x: W / 2, y: H * 0.84)
         overlayNode.addChild(title)
-        let sub = label(t("ALPHA 0.1 · LA CEIBA", "ALPHA 0.1 · THE CEIBA"), size: 13,
+        let sub = label(t("ALPHA 0.2 · 4 LUCHADORES · 2 ARENAS", "ALPHA 0.2 · 4 FIGHTERS · 2 ARENAS"), size: 13,
                         color: SKColor(red: 0.95, green: 0.85, blue: 1, alpha: 1))
         sub.position = CGPoint(x: W / 2, y: H * 0.84 - 38)
         overlayNode.addChild(sub)
 
-        // Los dos luchadores flanqueando el menú.
-        let caona = SKSpriteNode(texture: PixelSprites.caona)
-        caona.texture?.filteringMode = .nearest
-        caona.size = CGSize(width: 92 * 30.0 / 38.0, height: 92)
-        caona.position = CGPoint(x: W * 0.16, y: mainPlatform.maxY + 46)
-        overlayNode.addChild(caona)
-        let kuku = SKSpriteNode(texture: PixelSprites.kuku)
-        kuku.texture?.filteringMode = .nearest
-        kuku.size = CGSize(width: 34, height: 29)
-        kuku.position = CGPoint(x: W * 0.16 - 24, y: mainPlatform.maxY + 76)
-        overlayNode.addChild(kuku)
-        let queb = SKSpriteNode(texture: PixelSprites.quebrantador)
-        queb.texture?.filteringMode = .nearest
-        queb.size = CGSize(width: 138 * 30.0 / 35.0, height: 138)
-        queb.position = CGPoint(x: W * 0.84, y: mainPlatform.maxY + 69)
-        queb.xScale = -1
-        overlayNode.addChild(queb)
+        // Los 4 luchadores flanqueando el menú, animados en idle/correr.
+        let titleKinds: [(String, CGFloat, CGFloat)] = [
+            ("caona", 0.10, 1), ("pollo", 0.235, 1),
+            ("segis", 0.765, -1), ("quebrantador", 0.90, 1),
+        ]
+        for (name, fx, flip) in titleKinds {
+            let node = SKSpriteNode(texture: Art02.texture("\(name)-idle"))
+            node.texture?.filteringMode = .nearest
+            let hh: CGFloat = name == "quebrantador" ? 150 : 112
+            node.size = CGSize(width: hh * 420 / 380, height: hh)
+            node.position = CGPoint(x: W * fx, y: mainPlatform.maxY + hh / 2 - 6)
+            node.xScale = flip
+            overlayNode.addChild(node)
+            let bob = SKAction.sequence([
+                SKAction.moveBy(x: 0, y: 5, duration: 0.55),
+                SKAction.moveBy(x: 0, y: -5, duration: 0.55),
+            ])
+            bob.timingMode = .easeInEaseOut
+            node.run(SKAction.repeatForever(bob))
+        }
 
         let bw = min(W * 0.36, 340)
         menuButton(t("VS CPU", "VS CPU"), at: CGPoint(x: W / 2, y: H * 0.58),
@@ -504,8 +559,8 @@ final class GameScene: SKScene {
         title.position = CGPoint(x: W / 2, y: H * 0.88)
         overlayNode.addChild(title)
 
-        // Tarjetas de los 2 jugables + siluetas "?" de futuros desbloqueables.
-        let cardW = min(W * 0.20, 190)
+        // Tarjetas de los 4 jugables + siluetas "?" de futuros desbloqueables.
+        let cardW = min(W * 0.145, 150)
         let cardH = H * 0.52
         let totalW = cardW * 6 + 14 * 5
         var x = W / 2 - totalW / 2 + cardW / 2
@@ -513,7 +568,9 @@ final class GameScene: SKScene {
         let kinds: [(FighterKind?, String)] = [
             (.caona, "CAONA Y KUKÚ"),
             (.quebrantador, "EL QUEBRANTADOR"),
-            (nil, "?"), (nil, "?"), (nil, "?"), (nil, "?"),
+            (.pollo, "POLLO"),
+            (.segis, "SEGIS"),
+            (nil, "?"), (nil, "?"),
         ]
         for (kind, name) in kinds {
             let card = panel(width: cardW, height: cardH, at: CGPoint(x: x, y: y))
@@ -522,26 +579,26 @@ final class GameScene: SKScene {
             }
             overlayNode.addChild(card)
             if let kind = kind {
-                let tex = kind == .caona ? PixelSprites.caona : PixelSprites.quebrantador
-                let sprite = SKSpriteNode(texture: tex)
+                let art = kind == .caona ? "caona" : kind == .quebrantador ? "quebrantador"
+                    : kind == .pollo ? "pollo" : "segis"
+                let sprite = SKSpriteNode(texture: Art02.texture("\(art)-idle"))
                 sprite.texture?.filteringMode = .nearest
-                let sh = cardH * 0.62
-                sprite.size = CGSize(width: sh * tex.size().width / max(tex.size().height, 1), height: sh)
-                sprite.position = CGPoint(x: x, y: y + cardH * 0.10)
+                let sh = cardH * 0.66
+                sprite.size = CGSize(width: sh * 420 / 380, height: sh)
+                sprite.position = CGPoint(x: x, y: y + cardH * 0.08)
                 overlayNode.addChild(sprite)
-                if kind == .caona {
-                    let kuku = SKSpriteNode(texture: PixelSprites.kuku)
-                    kuku.texture?.filteringMode = .nearest
-                    kuku.size = CGSize(width: 30, height: 26)
-                    kuku.position = CGPoint(x: x - cardW * 0.22, y: y + cardH * 0.28)
-                    overlayNode.addChild(kuku)
-                }
-                let nameLabel = label(name, size: name.count > 12 ? 10 : 12)
+                let bob = SKAction.sequence([
+                    SKAction.moveBy(x: 0, y: 4, duration: 0.6),
+                    SKAction.moveBy(x: 0, y: -4, duration: 0.6),
+                ])
+                bob.timingMode = .easeInEaseOut
+                sprite.run(SKAction.repeatForever(bob))
+                let nameLabel = label(name, size: name.count > 12 ? 8 : 11)
                 nameLabel.position = CGPoint(x: x, y: y - cardH / 2 + 24)
                 overlayNode.addChild(nameLabel)
                 menuButtons.append((CGRect(x: x - cardW / 2, y: y - cardH / 2,
                                            width: cardW, height: cardH),
-                                    kind == .caona ? "pick_caona" : "pick_queb"))
+                                    "pick_\(art)"))
             } else {
                 let q = label("?", size: 44, color: SKColor(red: 0.45, green: 0.40, blue: 0.60, alpha: 1))
                 q.position = CGPoint(x: x, y: y + 8)
@@ -558,7 +615,12 @@ final class GameScene: SKScene {
     }
 
     func fighterName(_ kind: FighterKind) -> String {
-        kind == .caona ? "CAONA Y KUKÚ" : "EL QUEBRANTADOR"
+        switch kind {
+        case .caona: return "CAONA Y KUKÚ"
+        case .quebrantador: return "EL QUEBRANTADOR"
+        case .pollo: return "POLLO"
+        case .segis: return "SEGIS"
+        }
     }
 
     func showVersus() {
@@ -573,6 +635,10 @@ final class GameScene: SKScene {
         overlayNode.addChild(vs)
 
         let bw = min(W * 0.42, 400)
+        menuButton(arena == .ceiba ? t("ARENA: LA CEIBA", "ARENA: THE CEIBA")
+                                   : "ARENA: THE FARM HOUSE",
+                   at: CGPoint(x: W / 2, y: H * 0.60 + 64),
+                   width: bw, height: 50, action: "arena", fontSize: 15)
         let ruleText = rule == .stocks
             ? t("REGLA: 3 VIDAS", "RULE: 3 STOCKS")
             : t("REGLA: 2 MINUTOS", "RULE: 2 MINUTES")
@@ -657,8 +723,10 @@ final class GameScene: SKScene {
         case "lang":
             lang = lang == .es ? .en : .es
             showTitle()
-        case "pick_caona", "pick_queb":
-            let kind: FighterKind = action == "pick_caona" ? .caona : .quebrantador
+        case "pick_caona", "pick_quebrantador", "pick_pollo", "pick_segis":
+            let kind: FighterKind = action == "pick_caona" ? .caona
+                : action == "pick_quebrantador" ? .quebrantador
+                : action == "pick_pollo" ? .pollo : .segis
             if screen == .selectP1 {
                 p1Kind = kind
                 showSelect(player: 1)
@@ -676,6 +744,10 @@ final class GameScene: SKScene {
         case "difficulty":
             difficulty = (difficulty + 1) % 3
             showVersus()
+        case "arena":
+            arena = arena == .ceiba ? .farm : .ceiba
+            buildArena()
+            showVersus()
         case "start", "rematch", "restart":
             startMatch()
         case "resume":
@@ -691,6 +763,7 @@ final class GameScene: SKScene {
     // MARK: - Pelea: arranque, HUD y controles
 
     func startMatch() {
+        buildArena()
         clearOverlay()
         for f in fighters { f.node.removeFromParent() }
         for p in projectiles { p.node.removeFromParent() }
@@ -725,6 +798,7 @@ final class GameScene: SKScene {
         countdownTimer = 3.6
         countdownShown = 99
         SoundEngine.shared.start()
+        SoundEngine.shared.farmTheme = arena == .farm
         SoundEngine.shared.startMusic()
     }
 
@@ -996,6 +1070,9 @@ final class GameScene: SKScene {
     // MARK: - Ataques (movesets de la especificación)
 
     func attackDef(for f: Fighter, name: String) -> AttackDef? {
+        if f.kind == .pollo || f.kind == .segis {
+            return attackDefNew(f, name: name)
+        }
         let caona = f.isCaona
         switch name {
         case "neutralA":
@@ -1071,8 +1148,53 @@ final class GameScene: SKScene {
         case "grab":
             return AttackDef(damage: 0, baseKB: 0, kbScale: 0, angle: 90,
                              duration: 0.45, activeStart: 0.08, activeEnd: 0.24,
-                             offsetX: caona ? 52 : 72, offsetY: 0,
+                             offsetX: f.kind == .quebrantador ? 72 : 54, offsetY: 0,
                              width: 56, height: 80, unblockable: true)
+        default:
+            return nil
+        }
+    }
+
+    // Movesets de Pollo (zoner armado) y Segis (truco/soporte).
+    func attackDefNew(_ f: Fighter, name: String) -> AttackDef? {
+        let pollo = f.kind == .pollo
+        switch name {
+        case "neutralA":   // Pollo: picotazos en combo. Segis: burbujas moradas.
+            let stage = f.comboStage
+            return AttackDef(damage: pollo ? (stage == 2 ? 5 : 3) : (stage == 2 ? 6 : 4),
+                             baseKB: stage == 2 ? 240 : 110, kbScale: 2.1, angle: 28,
+                             duration: 0.27, activeStart: 0.05, activeEnd: 0.17,
+                             offsetX: 52, offsetY: 10, width: 56, height: 58)
+        case "sideA":      // Pollo: patada con espolón. Segis: empujón notificación.
+            return AttackDef(damage: pollo ? 9 : 7, baseKB: pollo ? 360 : 320,
+                             kbScale: 3.5, angle: 30, duration: 0.42,
+                             activeStart: 0.10, activeEnd: 0.26,
+                             offsetX: 60, offsetY: 2, width: 70, height: 62)
+        case "upA":        // Pollo: aletazo. Segis: signo de exclamación.
+            return AttackDef(damage: pollo ? 7 : 8, baseKB: 350, kbScale: 3.3,
+                             angle: 86, duration: 0.40, activeStart: 0.08, activeEnd: 0.24,
+                             offsetX: 8, offsetY: 62, width: 82, height: 56)
+        case "downA":      // Pollo: picotazo bajo. Segis: barrida con calendario.
+            return AttackDef(damage: pollo ? 6 : 7, baseKB: 250, kbScale: 2.5,
+                             angle: 16, duration: 0.40, activeStart: 0.10, activeEnd: 0.26,
+                             offsetX: 54, offsetY: -32, width: 70, height: 36)
+        case "airA":
+            return AttackDef(damage: pollo ? 7 : 6, baseKB: 320, kbScale: 3.2,
+                             angle: 34, duration: 0.36, activeStart: 0.06, activeEnd: 0.22,
+                             offsetX: 52, offsetY: 0, width: 64, height: 62)
+        case "airDown":    // Pollo: patas meteor suave. Segis: caída ¡Ding!
+            return AttackDef(damage: pollo ? 7 : 9, baseKB: 300, kbScale: 3.0,
+                             angle: -80, duration: 0.42, activeStart: 0.08, activeEnd: 0.28,
+                             offsetX: 10, offsetY: -58, width: 58, height: 56, meteor: true)
+        case "upB":        // Pollo: aleteo desesperado. Segis: subir el volumen.
+            return AttackDef(damage: pollo ? 4 : 6, baseKB: 260, kbScale: 2.4,
+                             angle: 80, duration: 0.55, activeStart: 0.05, activeEnd: 0.45,
+                             offsetX: 0, offsetY: 28, width: 78, height: 108)
+        case "grab":
+            return AttackDef(damage: 0, baseKB: 0, kbScale: 0, angle: 90,
+                             duration: 0.45, activeStart: 0.08, activeEnd: 0.24,
+                             offsetX: 54, offsetY: 0, width: 56, height: 80,
+                             unblockable: true)
         default:
             return nil
         }
@@ -1085,28 +1207,19 @@ final class GameScene: SKScene {
         f.attackHasHit = false
         attackCounter += 1
         f.attackID = attackCounter
-        // Animación simple por transformación: inclinación y estirón.
-        let tilt: CGFloat = name == "upA" || name == "upB" ? -0.18 : 0.22
-        f.sprite.removeAction(forKey: "attackAnim")
-        let seq = SKAction.sequence([
-            SKAction.group([
-                SKAction.rotate(toAngle: tilt * f.facing, duration: 0.08),
-                SKAction.scaleX(to: 1.12, y: 0.94, duration: 0.08),
-            ]),
-            SKAction.wait(forDuration: max(def.duration - 0.20, 0.05)),
-            SKAction.group([
-                SKAction.rotate(toAngle: 0, duration: 0.10),
-                SKAction.scaleX(to: 1.0, y: 1.0, duration: 0.10),
-            ]),
-        ])
-        f.sprite.run(seq, withKey: "attackAnim")
+        // La pose sale de la hoja de sprites (windup -> strike) en
+        // updateFighterVisual, con easing de inclinación/estirón encima.
         spawnAttackEffect(f, name: name, def: def)
     }
 
     func spawnAttackEffect(_ f: Fighter, name: String, def: AttackDef) {
-        let color: SKColor = f.isCaona
-            ? SKColor(red: 1, green: 0.80, blue: 0.25, alpha: 0.85)
-            : SKColor(red: 0.66, green: 0.30, blue: 1, alpha: 0.85)
+        let color: SKColor
+        switch f.kind {
+        case .caona: color = SKColor(red: 1, green: 0.80, blue: 0.25, alpha: 0.85)
+        case .quebrantador: color = SKColor(red: 0.66, green: 0.30, blue: 1, alpha: 0.85)
+        case .pollo: color = SKColor(red: 1, green: 0.45, blue: 0.20, alpha: 0.85)
+        case .segis: color = SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 0.85)
+        }
         let effect = SKShapeNode(rectOf: CGSize(width: def.width * 0.9, height: def.height * 0.9),
                                  cornerRadius: 10)
         effect.fillColor = color.withAlphaComponent(0.28)
@@ -1124,17 +1237,17 @@ final class GameScene: SKScene {
             ]),
             SKAction.removeFromParent(),
         ]))
-        if name == "downA" && !f.isCaona {
+        if name == "downA" && f.kind == .quebrantador {
             // Cristales que brotan a ambos lados.
             for side in [-1.0, 1.0] {
                 spawnCrystal(at: CGPoint(x: f.pos.x + CGFloat(side) * 74,
                                          y: f.feetY + 22), scale: 1.1)
             }
         }
-        if name == "upA" && !f.isCaona {
+        if name == "upA" && f.kind == .quebrantador {
             spawnCrystal(at: CGPoint(x: f.pos.x, y: f.pos.y + f.height / 2 + 26), scale: 1.2)
         }
-        if name == "downA" && f.isCaona {
+        if name == "downA" && f.kind == .caona {
             spawnRoots(at: CGPoint(x: f.pos.x + 58 * f.facing, y: f.feetY + 10))
         }
     }
@@ -1186,6 +1299,18 @@ final class GameScene: SKScene {
                   unblockable: Bool = false, meteor: Bool = false) {
         if defender.invuln > 0 || defender.dodgeTimer > 0 || defender.eliminated
             || defender.respawnTimer > 0 { return }
+        if defender.silenceTimer > 0 && attacker !== defender {
+            // Modo silencio de Segis: contraataque con burbuja grande.
+            defender.silenceTimer = 0
+            announce(t("¡CONTRAATAQUE!", "COUNTER!"))
+            spawnSpark(at: defender.pos, color: SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 1))
+            let facingSave = defender.facing
+            defender.facing = attacker.pos.x >= defender.pos.x ? 1 : -1
+            applyHit(attacker: defender, defender: attacker, damage: 11,
+                     baseKB: 430, kbScale: 3.8, angle: 42)
+            defender.facing = facingSave
+            return
+        }
         if defender.shielding && !unblockable {
             defender.shieldHP -= damage * 2.2
             defender.vel.dx += attacker.facing * 140
@@ -1215,7 +1340,9 @@ final class GameScene: SKScene {
         defender.charging = 0
         SoundEngine.shared.hit(strong: damage >= 11)
         spawnSpark(at: defender.pos,
-                   color: attacker.isCaona ? .yellow : SKColor(red: 0.75, green: 0.45, blue: 1, alpha: 1))
+                   color: attacker.kind == .caona ? .yellow
+                       : attacker.kind == .pollo ? SKColor(red: 1, green: 0.55, blue: 0.25, alpha: 1)
+                       : SKColor(red: 0.75, green: 0.45, blue: 1, alpha: 1))
         updateHUD()
     }
 
@@ -1253,32 +1380,47 @@ final class GameScene: SKScene {
         let dirY = input.moveY
         let dirX = input.moveX
         if dirY > 0.45 {
-            // Arriba B: recuperación.
+            // Arriba B: recuperación de cada personaje.
             guard f.cooldown("upB") <= 0 else { return }
             f.cooldowns["upB"] = 0.9
             if let def = attackDef(for: f, name: "upB") {
                 beginAttack(f, name: "upB", def: def)
             }
-            f.vel.dy = f.isCaona ? 820 : 700
-            f.vel.dx = f.facing * (f.isCaona ? 190 : 120)
-            f.jumpsLeft = 0
-            SoundEngine.shared.jump()
-            if f.isCaona {
+            switch f.kind {
+            case .caona:
+                f.vel.dy = 820; f.vel.dx = f.facing * 190
                 SoundEngine.shared.kuku()
                 spawnSpark(at: f.pos, color: .yellow)
-            } else {
+            case .quebrantador:
+                f.vel.dy = 700; f.vel.dx = f.facing * 120
                 spawnCrystal(at: CGPoint(x: f.pos.x, y: f.feetY), scale: 1.3)
+            case .pollo:
+                // Aleteo desesperado: sube aleteando, vulnerable.
+                f.vel.dy = 760; f.vel.dx = f.facing * 150
+                spawnSpark(at: f.pos, color: .white)
+            case .segis:
+                // Subir el volumen: onda de voz que lo impulsa.
+                f.vel.dy = 800; f.vel.dx = f.facing * 140
+                spawnSpark(at: f.pos, color: SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 1))
+                if let opp = opponent(of: f),
+                   hypot(opp.pos.x - f.pos.x, opp.pos.y - f.pos.y) < 120 {
+                    applyHit(attacker: f, defender: opp, damage: 5, baseKB: 300,
+                             kbScale: 2.6, angle: 60)
+                }
             }
+            f.jumpsLeft = 0
+            SoundEngine.shared.jump()
             return
         }
         if dirY < -0.45 {
             // Abajo B.
-            if f.isCaona {
+            switch f.kind {
+            case .caona:
                 // Piedra del Sol: carga mientras se mantiene B.
                 if f.cooldown("downB") <= 0 && f.charging == 0 {
                     f.charging = 0.001
                 }
-            } else {
+            case .quebrantador:
                 // Corazón roto: refleja proyectiles y empuja.
                 guard f.cooldown("downB") <= 0 else { return }
                 f.cooldowns["downB"] = 4.5
@@ -1295,13 +1437,27 @@ final class GameScene: SKScene {
                     applyHit(attacker: f, defender: opp, damage: 8, baseKB: 380,
                              kbScale: 3.6, angle: 35)
                 }
+            case .pollo:
+                // Huevo granada: carga con B, al soltar rueda y explota.
+                if f.cooldown("downB") <= 0 && f.charging == 0 {
+                    f.charging = 0.001
+                }
+            case .segis:
+                // Modo silencio: invisible 1 s; si lo atacan, contraataca.
+                guard f.cooldown("downB") <= 0 else { return }
+                f.cooldowns["downB"] = 5.0
+                f.silenceTimer = 1.0
+                f.attackTimer = max(f.attackTimer, 0.4)
+                f.attackName = "downB"
+                spawnSpark(at: f.pos, color: SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 1))
             }
             return
         }
         if abs(dirX) > 0.45 {
             // Lado B.
             f.facing = dirX > 0 ? 1 : -1
-            if f.isCaona {
+            switch f.kind {
+            case .caona:
                 // Raíces de la Ceiba: trampa que agarra 1 s.
                 guard f.cooldown("sideB") <= 0 else { return }
                 f.cooldowns["sideB"] = 2.6
@@ -1313,7 +1469,7 @@ final class GameScene: SKScene {
                 spawnRoots(at: trapNode.position)
                 traps.append(Trap(node: trapNode, owner: f, timer: 1.6, kind: "raices"))
                 SoundEngine.shared.grab()
-            } else {
+            case .quebrantador:
                 // Embestida de sombra: atraviesa escudos.
                 guard f.cooldown("sideB") <= 0 else { return }
                 f.cooldowns["sideB"] = 2.8
@@ -1323,19 +1479,42 @@ final class GameScene: SKScene {
                 f.vel.dx = f.facing * 640
                 if !f.onGround { f.vel.dy = max(f.vel.dy, 60) }
                 SoundEngine.shared.hit(strong: false)
+            case .pollo:
+                // Rifle: tiro largo preciso, poco daño, cooldown largo.
+                guard f.cooldown("sideB") <= 0 else { return }
+                f.cooldowns["sideB"] = 3.4
+                f.attackTimer = max(f.attackTimer, 0.45)
+                f.attackName = "sideB"
+                spawnBullet(f, speed: 980, damage: 7, kb: 300, kind: "rifle",
+                            color: SKColor(red: 1, green: 0.9, blue: 0.4, alpha: 1),
+                            size: CGSize(width: 26, height: 6))
+                SoundEngine.shared.hit(strong: true)
+            case .segis:
+                // Teletransporte de chat: desaparece y reaparece al lado.
+                guard f.cooldown("sideB") <= 0 else { return }
+                f.cooldowns["sideB"] = 3.0
+                f.attackTimer = max(f.attackTimer, 0.35)
+                f.attackName = "sideB"
+                spawnSpark(at: f.pos, color: SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 1))
+                f.pos.x += f.facing * 190
+                f.pos.x = min(max(f.pos.x, 40), W - 40)
+                if !f.onGround { f.vel.dy = max(f.vel.dy, 40) }
+                spawnSpark(at: f.pos, color: SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 1))
+                SoundEngine.shared.select()
             }
             return
         }
         // Neutral B.
-        if f.isCaona {
+        switch f.kind {
+        case .caona:
             // Kukú, ¡ve!: proyectil que regresa.
             guard f.cooldown("neutralB") <= 0 else { return }
             f.cooldowns["neutralB"] = 1.4
             f.attackTimer = max(f.attackTimer, 0.35)
             f.attackName = "neutralB"
-            let node = SKSpriteNode(texture: PixelSprites.kuku)
+            let node = SKSpriteNode(texture: Art02.texture("kuku"))
             node.texture?.filteringMode = .nearest
-            node.size = CGSize(width: 38, height: 33)
+            node.size = CGSize(width: 40, height: 34)
             node.position = CGPoint(x: f.pos.x + f.facing * 44, y: f.pos.y + 26)
             node.xScale = f.facing
             node.zPosition = 22
@@ -1346,7 +1525,7 @@ final class GameScene: SKScene {
                                           owner: f, damage: 6, kb: 280,
                                           kind: "kuku", timer: 0.85))
             SoundEngine.shared.kuku()
-        } else {
+        case .quebrantador:
             // Fragmento oscuro: cristal que se clava y explota a los 2 s.
             guard f.cooldown("neutralB") <= 0 else { return }
             f.cooldowns["neutralB"] = 3.2
@@ -1362,7 +1541,52 @@ final class GameScene: SKScene {
                                           vel: CGVector(dx: f.facing * 430, dy: 260),
                                           owner: f, damage: 11, kb: 420,
                                           kind: "cristal", timer: 2.0))
+        case .pollo:
+            // Escopeta: abanico corto, daño alto de cerca.
+            guard f.cooldown("neutralB") <= 0 else { return }
+            f.cooldowns["neutralB"] = 1.15
+            f.attackTimer = max(f.attackTimer, 0.42)
+            f.attackName = "neutralB"
+            for i in -2...2 {
+                spawnBullet(f, speed: 640, damage: 3.2, kb: 300, kind: "perdigon",
+                            color: SKColor(red: 1, green: 0.65, blue: 0.25, alpha: 1),
+                            size: CGSize(width: 14, height: 6),
+                            angleOffset: CGFloat(i) * 0.11, life: 0.42)
+            }
+            f.vel.dx -= f.facing * 90   // retroceso
+            SoundEngine.shared.hit(strong: true)
+        case .segis:
+            // Recordatorio: campana con homing suave que explota en sonido.
+            guard f.cooldown("neutralB") <= 0 else { return }
+            f.cooldowns["neutralB"] = 2.2
+            f.attackTimer = max(f.attackTimer, 0.4)
+            f.attackName = "neutralB"
+            let node = SKSpriteNode(color: SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 1),
+                                    size: CGSize(width: 24, height: 24))
+            node.position = CGPoint(x: f.pos.x + f.facing * 46, y: f.pos.y + 30)
+            node.zPosition = 22
+            worldNode.addChild(node)
+            projectiles.append(Projectile(node: node,
+                                          vel: CGVector(dx: f.facing * 380, dy: 90),
+                                          owner: f, damage: 7, kb: 320,
+                                          kind: "recordatorio", timer: 2.4))
+            SoundEngine.shared.select()
         }
+    }
+
+    func spawnBullet(_ f: Fighter, speed: CGFloat, damage: CGFloat, kb: CGFloat,
+                     kind: String, color: SKColor, size: CGSize,
+                     angleOffset: CGFloat = 0, life: TimeInterval = 1.1) {
+        let node = SKSpriteNode(color: color, size: size)
+        node.position = CGPoint(x: f.pos.x + f.facing * 58, y: f.pos.y + 18)
+        node.zRotation = f.facing > 0 ? angleOffset : CGFloat.pi - angleOffset
+        node.zPosition = 22
+        worldNode.addChild(node)
+        projectiles.append(Projectile(
+            node: node,
+            vel: CGVector(dx: cos(angleOffset) * speed * f.facing,
+                          dy: sin(angleOffset) * speed),
+            owner: f, damage: damage, kb: kb, kind: kind, timer: life))
     }
 
     func releaseSunCharge(_ f: Fighter) {
@@ -1394,14 +1618,35 @@ final class GameScene: SKScene {
         SoundEngine.shared.hit(strong: true)
     }
 
+    func releaseEgg(_ f: Fighter) {
+        let charge = min(f.charging, 1.4)
+        f.charging = 0
+        f.cooldowns["downB"] = 2.6
+        let spicy = charge > 0.9
+        let node = SKSpriteNode(color: spicy ? SKColor(red: 1, green: 0.35, blue: 0.15, alpha: 1)
+                                             : SKColor(red: 0.98, green: 0.94, blue: 0.85, alpha: 1),
+                                size: CGSize(width: 22, height: 28))
+        node.position = CGPoint(x: f.pos.x + f.facing * 40, y: f.feetY + 16)
+        node.zPosition = 22
+        worldNode.addChild(node)
+        traps.append(Trap(node: node, owner: f, timer: spicy ? 1.4 : 2.2,
+                          kind: spicy ? "huevoPicante" : "huevo"))
+        SoundEngine.shared.grab()
+    }
+
     func performUltimate(_ f: Fighter) {
         guard f.ultCharge >= 100, ultSequence == nil else { return }
         f.ultCharge = 0
         updateHUD()
         SoundEngine.shared.ultimate()
-        if f.isCaona {
+        scatterFarmChickens()
+        if f.kind == .caona {
             announce(t("¡CUATRO CIELOS!", "FOUR SKIES!"))
             SoundEngine.shared.kuku()
+        } else if f.kind == .pollo {
+            announce(t("¡MINIGUN DE MAÍZ!", "CORN MINIGUN!"))
+        } else if f.kind == .segis {
+            announce(t("¡RESUMEN DE LAS 6 A.M.!", "6 A.M. BRIEFING!"))
         } else {
             announce(t("¡LA NOCHE QUEBRADA!", "THE BROKEN NIGHT!"))
             let dark = SKSpriteNode(color: SKColor.black.withAlphaComponent(0.55),
@@ -1422,12 +1667,74 @@ final class GameScene: SKScene {
         ultSequence = (f, 0, 0)
     }
 
+    func scatterFarmChickens() {
+        for (i, hen) in farmChickens.enumerated() {
+            hen.removeAllActions()
+            let dir: CGFloat = i % 2 == 0 ? 1 : -1
+            let hop = SKAction.sequence([
+                SKAction.group([
+                    SKAction.moveBy(x: dir * 130, y: 46, duration: 0.32),
+                    SKAction.rotate(byAngle: dir * 0.5, duration: 0.32),
+                ]),
+                SKAction.moveBy(x: dir * 60, y: -46, duration: 0.3),
+                SKAction.rotate(toAngle: 0, duration: 0.2),
+            ])
+            hop.timingMode = .easeOut
+            hen.run(hop)
+        }
+    }
+
     func updateUltimate(dt: TimeInterval) {
         guard var seq = ultSequence else { return }
         seq.timer += dt
         let f = seq.fighter
         guard let opp = opponent(of: f) else { ultSequence = nil; return }
-        if f.isCaona {
+        if f.kind == .pollo {
+            // Ráfaga de maíz dorado barriendo la arena.
+            let times: [TimeInterval] = [0.15, 0.35, 0.55, 0.75, 0.95, 1.15, 1.35]
+            if seq.hitsDone < times.count && seq.timer >= times[seq.hitsDone] {
+                f.facing = opp.pos.x >= f.pos.x ? 1 : -1
+                for i in -1...1 {
+                    spawnBullet(f, speed: 820, damage: 3.4, kb: 330, kind: "maiz",
+                                color: SKColor(red: 1, green: 0.82, blue: 0.25, alpha: 1),
+                                size: CGSize(width: 16, height: 8),
+                                angleOffset: CGFloat(i) * 0.09, life: 1.0)
+                }
+                SoundEngine.shared.hit(strong: false)
+                seq.hitsDone += 1
+            }
+            if seq.timer > 1.6 { ultSequence = nil } else { ultSequence = seq }
+        } else if f.kind == .segis {
+            // Lluvia de notificaciones, correos y eventos sobre el rival.
+            let times: [TimeInterval] = [0.3, 0.6, 0.9, 1.2]
+            if seq.hitsDone < times.count && seq.timer >= times[seq.hitsDone] {
+                let drop = SKSpriteNode(color: SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 1),
+                                        size: CGSize(width: 30, height: 22))
+                drop.position = CGPoint(x: opp.pos.x + CGFloat(seq.hitsDone - 1) * 36,
+                                        y: opp.pos.y + 190)
+                drop.zPosition = 24
+                worldNode.addChild(drop)
+                drop.run(SKAction.sequence([
+                    SKAction.moveBy(x: 0, y: -190, duration: 0.32),
+                    SKAction.removeFromParent(),
+                ]))
+                let facingSave = f.facing
+                f.facing = opp.pos.x >= f.pos.x ? 1 : -1
+                applyHit(attacker: f, defender: opp, damage: 6, baseKB: 190,
+                         kbScale: 1.6, angle: 55)
+                f.facing = facingSave
+                seq.hitsDone += 1
+            } else if seq.hitsDone == times.count && seq.timer >= 1.55 {
+                let facingSave = f.facing
+                f.facing = opp.pos.x >= f.pos.x ? 1 : -1
+                applyHit(attacker: f, defender: opp, damage: 11, baseKB: 580,
+                         kbScale: 4.6, angle: 48)
+                f.facing = facingSave
+                spawnSpark(at: opp.pos, color: SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 1))
+                seq.hitsDone += 1
+            }
+            if seq.timer > 1.8 { ultSequence = nil } else { ultSequence = seq }
+        } else if f.kind == .caona {
             // Cuatro golpes desde los 4 lados, luego explosión dorada.
             let hitTimes: [TimeInterval] = [0.25, 0.55, 0.85, 1.15]
             if seq.hitsDone < hitTimes.count && seq.timer >= hitTimes[seq.hitsDone] {
@@ -1521,11 +1828,11 @@ final class GameScene: SKScene {
         if f.eliminated || f.respawnTimer > 0 { return }
         if f.heldBy != nil || f.rootHoldTimer > 0 { return }
 
-        // Carga de Piedra del Sol: soltar B dispara.
+        // Carga (Piedra del Sol / huevo granada): soltar B dispara.
         if f.charging > 0 {
             f.charging += dt
             if !input.held.contains("b") {
-                releaseSunCharge(f)
+                if f.kind == .pollo { releaseEgg(f) } else { releaseSunCharge(f) }
             }
         }
 
@@ -1536,7 +1843,7 @@ final class GameScene: SKScene {
         if wantShield && f.onGround && f.attackTimer <= 0 {
             if abs(input.moveX) > 0.55 && f.dodgeTimer <= 0 {
                 f.dodgeTimer = 0.38
-                f.vel.dx = (input.moveX > 0 ? 1 : -1) * (f.isCaona ? 520 : 400)
+                f.vel.dx = (input.moveX > 0 ? 1 : -1) * (f.kind == .quebrantador ? 400 : 520)
                 f.shielding = false
                 SoundEngine.shared.jump()
             } else {
@@ -1563,8 +1870,11 @@ final class GameScene: SKScene {
                 let name: String
                 if !f.onGround {
                     name = input.moveY < -0.45 ? "airDown" : "airA"
-                    if name == "airDown" && !f.isCaona {
+                    if name == "airDown" && f.kind == .quebrantador {
                         f.vel.dy = -780   // picada del Quebrantador
+                    }
+                    if name == "airDown" && f.kind == .segis {
+                        f.vel.dy = -640   // caída ¡Ding!
                     }
                 } else if input.moveY > 0.45 {
                     name = "upA"
@@ -1576,14 +1886,14 @@ final class GameScene: SKScene {
                 } else {
                     name = "neutralA"
                 }
-                if name == "neutralA" && f.isCaona {
+                if name == "neutralA" && f.kind != .quebrantador {
                     // Combo de 3: avanza si se presiona seguido.
                     if f.cooldown("comboWindow") <= 0 { f.comboStage = 0 }
                     f.cooldowns["comboWindow"] = 0.55
                 }
                 if let def = attackDef(for: f, name: name) {
                     beginAttack(f, name: name, def: def)
-                    if name == "neutralA" && f.isCaona {
+                    if name == "neutralA" && f.kind != .quebrantador {
                         f.comboStage = (f.comboStage + 1) % 3
                     }
                 }
@@ -1612,6 +1922,8 @@ final class GameScene: SKScene {
         f.invuln = max(f.invuln - dt, 0)
         f.reflectTimer = max(f.reflectTimer - dt, 0)
         f.rootHoldTimer = max(f.rootHoldTimer - dt, 0)
+        f.silenceTimer = max(f.silenceTimer - dt, 0)
+        f.landTimer = max(f.landTimer - dt, 0)
         for key in Array(f.cooldowns.keys) {
             f.cooldowns[key] = max((f.cooldowns[key] ?? 0) - dt, 0)
         }
@@ -1660,6 +1972,11 @@ final class GameScene: SKScene {
             if !f.onGround && input.moveY < -0.65 && f.vel.dy < 60 {
                 f.vel.dy = max(f.vel.dy - 2600 * CGFloat(dt), -980)
             }
+            // Pollo planea manteniendo salto en el aire.
+            if f.kind == .pollo && !f.onGround && input.held.contains("jump")
+                && f.vel.dy < -130 {
+                f.vel.dy = -130
+            }
         }
 
         // Gravedad y movimiento.
@@ -1689,11 +2006,12 @@ final class GameScene: SKScene {
         }
         if grounded && !f.onGround {
             f.jumpsLeft = 2
+            f.landTimer = 0.16   // frame de aterrizaje
         }
         f.onGround = grounded
         if grounded {
             f.jumpsLeft = 2
-            if f.attackName == "airDown" && !f.isCaona {
+            if f.attackName == "airDown" && f.kind == .quebrantador {
                 f.attackTimer = max(f.attackTimer, 0.35)   // aterrizaje pesado
             }
         }
@@ -1722,7 +2040,7 @@ final class GameScene: SKScene {
                     opp.heldBy = f
                     opp.hitstun = 0
                     f.grabHoldTimer = 0.85
-                    if !f.isCaona {
+                    if f.kind == .quebrantador {
                         // Garra de sombra: absorbe % y se cura.
                         f.percent = max(f.percent - 6, 0)
                         opp.percent += 6
@@ -1742,14 +2060,24 @@ final class GameScene: SKScene {
     func throwOpponent(_ f: Fighter, _ opp: Fighter) {
         opp.heldBy = nil
         f.grabHoldTimer = 0
-        if f.isCaona {
+        switch f.kind {
+        case .caona:
             // Lanzamiento hacia arriba con ayuda de Kukú.
             SoundEngine.shared.kuku()
             applyHit(attacker: f, defender: opp, damage: 7, baseKB: 430,
                      kbScale: 3.8, angle: 82)
-        } else {
+        case .quebrantador:
             applyHit(attacker: f, defender: opp, damage: 9, baseKB: 460,
                      kbScale: 4.0, angle: 45)
+        case .pollo:
+            // Agarre con el pico y patada de lanzamiento.
+            applyHit(attacker: f, defender: opp, damage: 7, baseKB: 440,
+                     kbScale: 3.8, angle: 40)
+        case .segis:
+            // Burbuja que encierra y lanza.
+            spawnSpark(at: opp.pos, color: SKColor(red: 0.72, green: 0.45, blue: 1, alpha: 1))
+            applyHit(attacker: f, defender: opp, damage: 8, baseKB: 450,
+                     kbScale: 3.9, angle: 62)
         }
     }
 
@@ -1834,6 +2162,40 @@ final class GameScene: SKScene {
                     continue
                 }
                 remaining.append(p)
+            } else {
+                // Balas, perdigones, maíz y recordatorio teledirigido.
+                if p.kind == "recordatorio", let opp = opp, !opp.eliminated {
+                    let dx = opp.pos.x - p.node.position.x
+                    let dy = opp.pos.y - p.node.position.y
+                    let dist = max(hypot(dx, dy), 1)
+                    p.vel.dx += (dx / dist * 430 - p.vel.dx) * min(3.2 * CGFloat(dt), 1)
+                    p.vel.dy += (dy / dist * 430 - p.vel.dy) * min(3.2 * CGFloat(dt), 1)
+                }
+                p.node.position.x += p.vel.dx * CGFloat(dt)
+                p.node.position.y += p.vel.dy * CGFloat(dt)
+                if p.timer <= 0 || p.node.position.x < -80 || p.node.position.x > W + 80
+                    || p.node.position.y < -80 || p.node.position.y > H + 120 {
+                    p.node.removeFromParent()
+                    continue
+                }
+                if let opp = opp, !p.hasHit, p.node.frame.intersects(opp.bodyRect) {
+                    if opp.reflectTimer > 0 {
+                        p.owner = opp
+                        p.vel.dx = -p.vel.dx
+                        p.hasHit = false
+                        announce(t("¡REFLEJADO!", "REFLECTED!"))
+                    } else {
+                        p.hasHit = true
+                        let facingSave = p.owner.facing
+                        p.owner.facing = p.vel.dx >= 0 ? 1 : -1
+                        applyHit(attacker: p.owner, defender: opp, damage: p.damage,
+                                 baseKB: p.kb, kbScale: 3.0, angle: 30)
+                        p.owner.facing = facingSave
+                        p.node.removeFromParent()
+                        continue
+                    }
+                }
+                remaining.append(p)
             }
         }
         projectiles = remaining
@@ -1843,6 +2205,35 @@ final class GameScene: SKScene {
         var remaining: [Trap] = []
         for var trap in traps {
             trap.timer -= dt
+            if trap.kind == "huevo" || trap.kind == "huevoPicante" {
+                // El huevo rueda un poco y explota (picante = más daño/radio).
+                trap.node.position.x += trap.owner.facing * 130 * CGFloat(dt)
+                trap.node.zRotation -= trap.owner.facing * 4 * CGFloat(dt)
+                let opp = opponent(of: trap.owner)
+                let near = opp.map { hypot($0.pos.x - trap.node.position.x,
+                                           $0.pos.y - trap.node.position.y) < 52 } ?? false
+                if trap.timer <= 0 || near {
+                    let spicy = trap.kind == "huevoPicante"
+                    spawnSpark(at: trap.node.position,
+                               color: spicy ? SKColor(red: 1, green: 0.4, blue: 0.15, alpha: 1)
+                                            : SKColor(red: 1, green: 0.8, blue: 0.3, alpha: 1))
+                    SoundEngine.shared.hit(strong: true)
+                    if let opp = opp,
+                       hypot(opp.pos.x - trap.node.position.x,
+                             opp.pos.y - trap.node.position.y) < (spicy ? 150 : 115) {
+                        let facingSave = trap.owner.facing
+                        trap.owner.facing = opp.pos.x >= trap.node.position.x ? 1 : -1
+                        applyHit(attacker: trap.owner, defender: opp,
+                                 damage: spicy ? 13 : 9, baseKB: spicy ? 480 : 390,
+                                 kbScale: 3.8, angle: 50)
+                        trap.owner.facing = facingSave
+                    }
+                    trap.node.removeFromParent()
+                    continue
+                }
+                remaining.append(trap)
+                continue
+            }
             if trap.timer <= 0 {
                 trap.node.removeFromParent()
                 continue
@@ -1931,20 +2322,88 @@ final class GameScene: SKScene {
         showEnd()
     }
 
+    // Animación por frames de la hoja de sprites (9 poses por luchador)
+    // con easing encima: respiración, inclinación al correr, squash al
+    // aterrizar, estirón en el golpe. Brazos/piernas se mueven de verdad
+    // entre frames; nada de recorte estático deslizándose.
     func updateFighterVisual(_ f: Fighter, dt: TimeInterval) {
-        f.sprite.xScale = f.facing * abs(f.sprite.xScale == 0 ? 1 : f.sprite.xScale)
-        if f.sprite.xScale == 0 { f.sprite.xScale = f.facing }
-        // Respiración / caminata: rebote simple.
-        let bounce = f.onGround && abs(f.vel.dx) > 30
-            ? abs(sin(f.walkCycle)) * 5
-            : sin(f.walkCycle * 0.4) * 2
-        f.sprite.position.y = bounce
-        if let kuku = f.kukuNode, !kuku.isHidden {
-            kuku.position = CGPoint(x: -24 * f.facing, y: 30 + sin(f.walkCycle * 0.8) * 3)
-            kuku.xScale = f.facing
+        f.animTime += dt
+        let speed = abs(f.vel.dx)
+        // Elegir frame según estado.
+        let frame: String
+        if f.hitstun > 0 || f.heldBy != nil {
+            frame = "hurt"
+        } else if f.attackTimer > 0 {
+            if let def = f.attackDef {
+                let elapsed = def.duration - f.attackTimer
+                frame = elapsed < def.activeStart ? "windup" : "strike"
+            } else {
+                frame = f.attackName == "downB" ? "land" : "strike"
+            }
+        } else if f.charging > 0 {
+            frame = "windup"
+        } else if f.dodgeTimer > 0 {
+            frame = "land"
+        } else if !f.onGround {
+            frame = f.vel.dy > 60 ? "jump" : "fall"
+        } else if f.landTimer > 0 {
+            frame = "land"
+        } else if speed > 40 {
+            // Ciclo de correr: pasos alternando con frame intermedio.
+            let cycle = f.animTime * (6.0 + Double(speed) / 55.0)
+            let step = Int(cycle) % 4
+            frame = ["run1", "idle", "run2", "land"][step]
+        } else {
+            frame = "idle"
         }
-        // Parpadeo de invencibilidad.
-        if f.invuln > 0 || f.dodgeTimer > 0 {
+        if frame != f.currentFrame {
+            f.currentFrame = frame
+            f.sprite.texture = Art02.texture("\(f.artName)-\(frame)")
+            f.sprite.texture?.filteringMode = .nearest
+        }
+        // Dirección (la hoja del Quebrantador mira a la izquierda).
+        let targetScaleX = f.facing * f.baseFacing
+        f.sprite.xScale += (targetScaleX - f.sprite.xScale) * min(CGFloat(dt) * 18, 1)
+        if abs(f.sprite.xScale) < 0.25 { f.sprite.xScale = targetScaleX * 0.25 }
+        // Easing corporal: respiración, rebote de pasos, squash/estirón.
+        var scaleY: CGFloat = 1
+        var lean: CGFloat = 0
+        var bobY: CGFloat = 0
+        if frame == "idle" && f.onGround {
+            scaleY = 1 + sin(CGFloat(f.animTime) * 3.2) * 0.018
+            bobY = sin(CGFloat(f.animTime) * 3.2) * 1.6
+        } else if f.onGround && speed > 40 && f.attackTimer <= 0 {
+            let cycle = CGFloat(f.animTime) * (6.0 + speed / 55.0)
+            bobY = abs(sin(cycle * CGFloat.pi)) * 4.5
+            lean = -0.07 * f.facing
+            scaleY = 1 + sin(cycle * CGFloat.pi * 2) * 0.02
+        } else if !f.onGround {
+            lean = max(min(f.vel.dx / 2600, 0.16), -0.16)
+            scaleY = f.vel.dy > 200 ? 1.045 : (f.vel.dy < -300 ? 0.985 : 1)
+        }
+        if f.landTimer > 0 {
+            scaleY = 0.90 + (0.16 - CGFloat(f.landTimer)) / 0.16 * 0.10
+        }
+        if frame == "windup" { lean += 0.10 * f.facing; scaleY *= 0.96 }
+        if frame == "strike" { lean += -0.12 * f.facing; scaleY *= 1.03 }
+        if frame == "hurt" { lean += 0.16 * f.facing }
+        if f.dodgeTimer > 0 { lean += -0.35 * f.facing }
+        let k = min(CGFloat(dt) * 16, 1)
+        f.sprite.yScale += (scaleY - f.sprite.yScale) * k
+        f.sprite.zRotation += (lean - f.sprite.zRotation) * k
+        f.sprite.position.y += (bobY - f.sprite.position.y) * k
+        // Kukú en el hombro: aletea y rebota.
+        if let kuku = f.kukuNode, !kuku.isHidden {
+            let flap = sin(CGFloat(f.animTime) * 9) * 3.2
+            kuku.position = CGPoint(x: -26 * f.facing, y: 36 + flap)
+            kuku.xScale = f.facing
+            kuku.zRotation = sin(CGFloat(f.animTime) * 9) * 0.12 * f.facing
+        }
+        // Modo silencio: casi invisible.
+        if f.silenceTimer > 0 {
+            f.node.alpha = 0.18
+        } else if f.invuln > 0 || f.dodgeTimer > 0 {
+            // Parpadeo de invencibilidad / esquiva.
             f.node.alpha = (Int(f.invuln * 14 + f.dodgeTimer * 14) % 2 == 0) ? 0.45 : 1
         } else {
             f.node.alpha = 1
@@ -1966,9 +2425,11 @@ final class GameScene: SKScene {
         } else {
             f.shieldNode?.isHidden = true
         }
-        // Carga de la Piedra del Sol: brillo creciente.
+        // Brillo de carga / reflejo / silencio.
         if f.charging > 0 {
-            f.sprite.color = SKColor(red: 1, green: 0.8, blue: 0.3, alpha: 1)
+            f.sprite.color = f.kind == .pollo
+                ? SKColor(red: 1, green: 0.5, blue: 0.2, alpha: 1)
+                : SKColor(red: 1, green: 0.8, blue: 0.3, alpha: 1)
             f.sprite.colorBlendFactor = min(0.25 + f.charging * 0.4, 0.75)
         } else if f.reflectTimer > 0 {
             f.sprite.color = SKColor(red: 0.7, green: 0.4, blue: 1, alpha: 1)
@@ -2015,7 +2476,12 @@ final class GameScene: SKScene {
             return
         }
 
-        input.moveX = abs(dx) > 56 ? (dx > 0 ? 0.92 : -0.92) : 0
+        if cpu.kind == .pollo && abs(dx) < 190 && abs(dx) > 60 {
+            // Pollo CPU mantiene distancia para disparar.
+            input.moveX = dx > 0 ? -0.85 : 0.85
+        } else {
+            input.moveX = abs(dx) > 56 ? (dx > 0 ? 0.92 : -0.92) : 0
+        }
         input.moveY = 0
 
         if cpu.aiTimer > 0 { return }

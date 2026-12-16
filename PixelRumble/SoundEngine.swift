@@ -15,6 +15,7 @@ final class SoundEngine {
     private var musicTimer: Timer?
     private var musicStep = 0
     private(set) var musicOn = false
+    var farmTheme = false   // The Farm House: chiptune country
 
     private init() {
         engine.attach(sfxPlayer)
@@ -138,8 +139,15 @@ final class SoundEngine {
 
     private func playMusicStep() {
         // Progresión Am - F - C - G, bajo en corcheas y arpegio encima.
-        let roots: [Double] = [110.0, 87.31, 130.81, 98.0]
-        let arpNotes: [[Double]] = [
+        // Ceiba: Am-F-C-G. Farm House: G-C-D-G country con banjo cuadrado.
+        let roots: [Double] = farmTheme ? [98.0, 130.81, 146.83, 98.0]
+                                        : [110.0, 87.31, 130.81, 98.0]
+        let arpNotes: [[Double]] = farmTheme ? [
+            [392.0, 493.88, 587.33, 783.99],
+            [523.25, 659.25, 783.99, 1046.5],
+            [587.33, 739.99, 880.0, 1174.7],
+            [392.0, 587.33, 783.99, 987.77],
+        ] : [
             [440.0, 523.25, 659.25, 880.0],
             [349.23, 440.0, 523.25, 698.46],
             [523.25, 659.25, 783.99, 1046.5],
