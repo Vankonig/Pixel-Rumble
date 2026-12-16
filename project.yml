@@ -40,10 +40,9 @@ targets:
         SWIFT_VERSION: "5.0"
         CODE_SIGNING_ALLOWED: "NO"
         CODE_SIGNING_REQUIRED: "NO"
-    postBuildScripts:
-      - name: Smoke test de arranque y pelea en simulador
-        script: bash "$SRCROOT/tools/smoke-test.sh"
-        basedOnDependencyAnalysis: false
+    # Smoke test fuera del build por orden de William (2026-12-16):
+    # entregar el IPA y el lo prueba en su iPhone. tools/smoke-test.sh
+    # queda en el repo para reactivarlo cuando los marcadores funcionen.
 
 schemes:
   PixelRumble:
