@@ -226,7 +226,7 @@ final class SoundEngine {
         musicOn = true
         musicStep = 0
         musicTimer?.invalidate()
-        musicTimer = Timer.scheduledTimer(withTimeInterval: 0.21, repeats: true) { [weak self] _ in
+        musicTimer = Timer.scheduledTimer(withTimeInterval: 0.165, repeats: true) { [weak self] _ in
             self?.playMusicStep()
         }
     }
@@ -240,7 +240,7 @@ final class SoundEngine {
         musicOn = true
         musicStep = 0
         musicTimer?.invalidate()
-        musicTimer = Timer.scheduledTimer(withTimeInterval: 0.21, repeats: true) { [weak self] _ in
+        musicTimer = Timer.scheduledTimer(withTimeInterval: 0.165, repeats: true) { [weak self] _ in
             self?.playMusicStep()
         }
     }
@@ -254,7 +254,7 @@ final class SoundEngine {
         musicOn = true
         musicStep = 0
         musicTimer?.invalidate()
-        musicTimer = Timer.scheduledTimer(withTimeInterval: 0.19, repeats: true) { [weak self] _ in
+        musicTimer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: true) { [weak self] _ in
             self?.playMusicStep()
         }
     }
@@ -313,8 +313,13 @@ final class SoundEngine {
         let bar = (musicStep / 8) % 4
         let beat = musicStep % 8
         // Bajo + percusión temática en los tiempos.
-        if beat % 2 == 0 {
-            musicTone(freq: roots[bar], duration: 0.2, volume: 0.30, square: true)
+        // Bajo rock continuo en cada tiempo (energia Jump).
+        musicTone(freq: roots[bar] * (beat % 4 == 2 ? 1.5 : 1.0),
+                  duration: 0.15, volume: beat % 2 == 0 ? 0.30 : 0.20, square: true)
+        if beat % 2 == 1 {
+            // Lead octava arriba en contratiempo, chiptune DS.
+            musicTone(freq: arp[bar][beat % 4] * 2, duration: 0.09,
+                      volume: 0.07, square: true)
         }
         if theme == 0 && (beat == 3 || beat == 6) {
             // Tambor caribeño.

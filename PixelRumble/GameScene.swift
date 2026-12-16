@@ -133,6 +133,11 @@ final class Fighter {
     var comboDamage: CGFloat = 0
     var comboTimer: TimeInterval = 0
     var bufferedButton: String = ""
+    var lastTapDir: CGFloat = 0
+    var lastTapTime: TimeInterval = -9
+    var moveWasNeutral = true
+    var dashTimer: TimeInterval = 0
+    var airDashUsed = false
     var bufferedTimer: TimeInterval = 0
     var frameBlend: CGFloat = 1
 
@@ -252,7 +257,7 @@ final class Fighter {
         sprite.texture?.filteringMode = .nearest
         // Canvas de frame 420x380 con el personaje apoyado abajo.
         let baseH: CGFloat = kind == .caona ? 104 : kind == .quebrantador ? 146 : kind == .pollo ? 92 : kind == .segis ? 108 : kind == .kaito ? 106 : kind == .sazon ? 96 : kind == .pepita ? 94 : 112
-        let h = baseH * 1.16
+        let h = baseH * 0.98
         sprite.size = CGSize(width: h * 420 / 380, height: h)
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         let prev = SKSpriteNode(texture: tex)
@@ -263,10 +268,19 @@ final class Fighter {
         node.addChild(prev)
         spritePrev = prev
         node.addChild(sprite)
+        let tag = SKLabelNode(fontNamed: "PressStart2P-Regular")
+        tag.text = player == 0 ? "1P" : "2P"
+        tag.fontSize = 13
+        tag.fontColor = player == 0
+            ? SKColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)
+            : SKColor(red: 0.4, green: 0.65, blue: 1, alpha: 1)
+        tag.position = CGPoint(x: 0, y: h / 2 + 16)
+        tag.zPosition = 5
+        node.addChild(tag)
         if kind == .caona {
             let kuku = SKSpriteNode(texture: Art02.texture("kuku"))
             kuku.texture?.filteringMode = .nearest
-            kuku.size = CGSize(width: 30, height: 26)
+            kuku.size = CGSize(width: 26, height: 22)
             kuku.position = CGPoint(x: -26, y: 34)
             kuku.zPosition = 2
             node.addChild(kuku)
@@ -335,6 +349,9 @@ final class GameScene: SKScene {
     var fighters: [Fighter] = []
     var projectiles: [Projectile] = []
     var traps: [Trap] = []
+    var itemNode: SKSpriteNode?
+    var itemKind = ""
+    var itemTimer: TimeInterval = 14
     var inputs: [InputState] = [InputState(), InputState()]
     var matchTimer: TimeInterval = 120
     var countdownTimer: TimeInterval = 0
@@ -414,6 +431,8 @@ final class GameScene: SKScene {
 
     func buildArena() {
         worldNode.removeAllChildren()
+        worldNode.position = .zero
+        worldNode.setScale(1.0)
         farmChickens = []
         // Fondo detallado estilo arreglo A (sin personajes).
         let bg = SKSpriteNode(texture: Art02.texture(arenaBGName(arena)))
@@ -654,10 +673,10 @@ final class GameScene: SKScene {
 
     func arenaBGName(_ kind: ArenaKind) -> String {
         switch kind {
-        case .ceiba: return Art02.exists("arena-ceiba03") ? "arena-ceiba03" : "arena-ceiba"
-        case .farm: return Art02.exists("arena-farm03") ? "arena-farm03" : "arena-farm"
-        case .mina: return "arena-mina03"
-        case .cocina: return "arena-cocina03"
+        case .ceiba: return Art02.exists("arena-ceiba04") ? "arena-ceiba04" : "arena-ceiba03"
+        case .farm: return Art02.exists("arena-farm04") ? "arena-farm04" : "arena-farm03"
+        case .mina: return Art02.exists("arena-mina04") ? "arena-mina04" : "arena-mina03"
+        case .cocina: return Art02.exists("arena-cocina04") ? "arena-cocina04" : "arena-cocina03"
         }
     }
 
@@ -702,8 +721,8 @@ final class GameScene: SKScene {
                           color: SKColor(red: 1, green: 0.82, blue: 0.25, alpha: 1))
         title.position = CGPoint(x: W / 2, y: H * 0.86)
         overlayNode.addChild(title)
-        let sub = label(t("ALPHA 0.3 · 8 LUCHADORES · 4 ARENAS · COMBOS",
-                          "ALPHA 0.3 · 8 FIGHTERS · 4 ARENAS · COMBOS"), size: 12,
+        let sub = label(t("ALPHA 0.4 · 8 LUCHADORES · 4 ARENAS · COMBOS",
+                          "ALPHA 0.4 · 8 FIGHTERS · 4 ARENAS · COMBOS"), size: 12,
                         color: .white)
         sub.position = CGPoint(x: W / 2, y: H * 0.86 - 40)
         overlayNode.addChild(sub)
@@ -740,7 +759,7 @@ final class GameScene: SKScene {
         menuButton(lang == .es ? "ESPAÑOL" : "ENGLISH",
                    at: CGPoint(x: W / 2 + bw / 4 + 4, y: H * 0.62 - 178),
                    width: bw / 2 - 6, height: 42, action: "lang", fontSize: 12)
-        let version = label("ALPHA 0.3", size: 10,
+        let version = label("ALPHA 0.4", size: 10,
                             color: SKColor.white.withAlphaComponent(0.75))
         version.position = CGPoint(x: W - 58, y: 20)
         overlayNode.addChild(version)
@@ -1227,6 +1246,20 @@ final class GameScene: SKScene {
                       SKColor(red: 0.72, green: 0.55, blue: 1, alpha: 1)]
         for i in 0..<2 {
             let x = i == 0 ? W * 0.24 : W * 0.76
+            // Panel manga con retrato del luchador.
+            let panel = SKShapeNode(rectOf: CGSize(width: 208, height: 118), cornerRadius: 10)
+            panel.fillColor = SKColor.black.withAlphaComponent(0.45)
+            panel.strokeColor = colors[i]; panel.lineWidth = 2.5
+            panel.position = CGPoint(x: x, y: H - 66)
+            hudNode.addChild(panel)
+            let kinds = [p1Kind, p2Kind]
+            let art = Fighter(kind: kinds[i], player: i).artName
+            let portrait = SKSpriteNode(texture: Art02.texture("\(art)-idle"))
+            portrait.texture?.filteringMode = .nearest
+            portrait.size = CGSize(width: 76, height: 69)
+            portrait.position = CGPoint(x: x + (i == 0 ? -62 : 62), y: H - 66)
+            if i == 1 { portrait.xScale = -1 }
+            hudNode.addChild(portrait)
             let name = label("P\(i + 1) \(names[i])", size: 11, color: colors[i])
             name.position = CGPoint(x: x, y: H - 26)
             hudNode.addChild(name)
@@ -1261,7 +1294,7 @@ final class GameScene: SKScene {
         } else {
             timerLabel = nil
         }
-        let ann = label("", size: 44, color: SKColor(red: 1, green: 0.82, blue: 0.25, alpha: 1))
+        let ann = label("", size: 58, color: SKColor(red: 1, green: 0.82, blue: 0.25, alpha: 1))
         ann.position = CGPoint(x: W / 2, y: H * 0.62)
         ann.zPosition = 50
         hudNode.addChild(ann)
@@ -1838,20 +1871,56 @@ final class GameScene: SKScene {
     }
 
     func spawnSpark(at point: CGPoint, color: SKColor) {
-        for i in 0..<8 {
-            let spark = SKSpriteNode(color: color, size: CGSize(width: 7, height: 7))
-            spark.position = point
-            spark.zPosition = 30
-            worldNode.addChild(spark)
-            let angle = CGFloat(i) * CGFloat.pi / 4
-            let dest = CGPoint(x: point.x + cos(angle) * 52, y: point.y + sin(angle) * 52)
-            spark.run(SKAction.sequence([
-                SKAction.group([
-                    SKAction.move(to: dest, duration: 0.22),
-                    SKAction.fadeOut(withDuration: 0.22),
-                ]),
-                SKAction.removeFromParent(),
-            ]))
+        // Impacto anime tipo Jump: nucleo blanco que revienta, fragmentos
+        // alargados radiales y lineas de velocidad.
+        let core = SKShapeNode(circleOfRadius: 10)
+        core.fillColor = .white; core.strokeColor = color; core.lineWidth = 3
+        core.position = point; core.zPosition = 31
+        worldNode.addChild(core)
+        core.run(SKAction.sequence([
+            SKAction.group([SKAction.scale(to: 2.6, duration: 0.16),
+                            SKAction.fadeOut(withDuration: 0.16)]),
+            SKAction.removeFromParent()]))
+        for i in 0..<10 {
+            let shard = SKSpriteNode(color: i % 2 == 0 ? color : .white,
+                                     size: CGSize(width: 30, height: 5))
+            shard.position = point; shard.zPosition = 30
+            let angle = CGFloat(i) * CGFloat.pi / 5 + 0.3
+            shard.zRotation = angle
+            worldNode.addChild(shard)
+            let dest = CGPoint(x: point.x + cos(angle) * 78,
+                               y: point.y + sin(angle) * 78)
+            shard.run(SKAction.sequence([
+                SKAction.group([SKAction.move(to: dest, duration: 0.2),
+                                SKAction.scaleX(to: 0.2, duration: 0.2),
+                                SKAction.fadeOut(withDuration: 0.2)]),
+                SKAction.removeFromParent()]))
+        }
+    }
+
+    func spawnTrail(at point: CGPoint) {
+        let dot = SKSpriteNode(color: SKColor(white: 1, alpha: 0.55),
+                               size: CGSize(width: 12, height: 12))
+        dot.position = point; dot.zPosition = 21
+        worldNode.addChild(dot)
+        dot.run(SKAction.sequence([
+            SKAction.group([SKAction.scale(to: 0.2, duration: 0.22),
+                            SKAction.fadeOut(withDuration: 0.22)]),
+            SKAction.removeFromParent()]))
+    }
+
+    func spawnSpeedLines(at point: CGPoint, dir: CGFloat) {
+        for i in 0..<5 {
+            let line = SKSpriteNode(color: SKColor(white: 1, alpha: 0.75),
+                                    size: CGSize(width: 64, height: 3))
+            line.position = CGPoint(x: point.x - dir * 30,
+                                    y: point.y + CGFloat(i - 2) * 16)
+            line.zPosition = 29
+            worldNode.addChild(line)
+            line.run(SKAction.sequence([
+                SKAction.group([SKAction.moveBy(x: -dir * 90, y: 0, duration: 0.18),
+                                SKAction.fadeOut(withDuration: 0.18)]),
+                SKAction.removeFromParent()]))
         }
     }
 
@@ -2312,6 +2381,14 @@ final class GameScene: SKScene {
         f.ultCharge = 0
         updateHUD()
         SoundEngine.shared.ultimate()
+        let flash = SKSpriteNode(color: SKColor(white: 1, alpha: 0.85),
+                                 size: CGSize(width: W * 2, height: H * 2))
+        flash.position = CGPoint(x: W / 2, y: H / 2)
+        flash.zPosition = 60
+        hudNode.addChild(flash)
+        flash.run(SKAction.sequence([SKAction.fadeOut(withDuration: 0.28),
+                                     SKAction.removeFromParent()]))
+        spawnSpeedLines(at: f.pos, dir: f.facing)
         scatterFarmChickens()
         if f.kind == .caona {
             announce(t("¡CUATRO CIELOS!", "FOUR SKIES!"))
@@ -2560,14 +2637,36 @@ final class GameScene: SKScene {
                 }
             }
             for f in fighters { stepFighter(f, dt: dt) }
+            updateCamera(dt: dt)
             resolveAttackHits()
             updateProjectiles(dt: dt)
+            updateItems(dt: dt)
             updateTraps(dt: dt)
             for f in fighters { updateFighterVisual(f, dt: dt) }
             updateHUD()
         default:
             break
         }
+    }
+
+
+    // Camara dinamica tipo Jump: sigue el punto medio con zoom leve
+    // cuando los luchadores estan cerca; mucho aire en la arena.
+    func updateCamera(dt: TimeInterval) {
+        let alive = fighters.filter { !$0.eliminated }
+        guard alive.count >= 1 else { return }
+        let midX = alive.map { $0.pos.x }.reduce(0, +) / CGFloat(alive.count)
+        let midY = alive.map { $0.pos.y }.reduce(0, +) / CGFloat(alive.count)
+        let spread = alive.count > 1
+            ? abs(alive[0].pos.x - alive[1].pos.x) : 300
+        let targetScale: CGFloat = spread < 260 ? 1.07 : spread < 460 ? 1.03 : 1.0
+        let tx = max(-30, min(30, (W / 2 - midX) * 0.16))
+        let ty = max(-18, min(18, (H * 0.52 - midY) * 0.12))
+        let k = CGFloat(min(1, dt * 5))
+        worldNode.position.x += (tx - worldNode.position.x) * k
+        worldNode.position.y += (ty - worldNode.position.y) * k
+        let cs = worldNode.xScale + (targetScale - worldNode.xScale) * k
+        worldNode.setScale(cs)
     }
 
     func handleInput(_ f: Fighter, input: InputState, dt: TimeInterval) {
@@ -2601,6 +2700,26 @@ final class GameScene: SKScene {
         }
         if f.shielding { return }
 
+        // Dash tipo Jump: doble empuje rapido en la misma direccion.
+        if f.dashTimer > 0 { f.dashTimer -= dt }
+        if abs(input.moveX) < 0.3 { f.moveWasNeutral = true }
+        if f.moveWasNeutral && abs(input.moveX) > 0.85 && (f.onGround || !f.airDashUsed)
+            && f.attackTimer <= 0 {
+            let dir: CGFloat = input.moveX > 0 ? 1 : -1
+            let now = CACurrentMediaTime()
+            if dir == f.lastTapDir && now - f.lastTapTime < 0.30 {
+                f.dashTimer = 0.22
+                if !f.onGround { f.airDashUsed = true; f.vel.dy = max(f.vel.dy, 60) }
+                f.vel.dx = dir * (f.kind == .quebrantador ? 560 : 700)
+                f.facing = dir
+                spawnSpeedLines(at: f.pos, dir: dir)
+                SoundEngine.shared.jump()
+            }
+            f.lastTapDir = dir
+            f.lastTapTime = now
+            f.moveWasNeutral = false
+        }
+
         // Buffer de combo: si presionas durante un golpe, se guarda y
         // sale en la ventana de cancelación (enlazar golpe -> golpe/especial).
         var buttons = pressed
@@ -2621,6 +2740,7 @@ final class GameScene: SKScene {
                                color: SKColor.white.withAlphaComponent(0.7))
                 }
             case "a":
+                if f.dashTimer > 0 { f.vel.dx = f.facing * 620 }
                 if f.attackTimer > 0.16 || (f.attackTimer > 0.08 && !f.attackHasHit) {
                     f.bufferedButton = "a"
                     f.bufferedTimer = 0.45
@@ -2771,12 +2891,14 @@ final class GameScene: SKScene {
         }
         if grounded && !f.onGround {
             f.jumpsLeft = 2
+            f.airDashUsed = false
             f.landTimer = 0.16   // frame de aterrizaje
             SoundEngine.shared.land(arena: arena, kind: f.kind)
         }
         f.onGround = grounded
         if grounded {
             f.jumpsLeft = 2
+            f.airDashUsed = false
             if f.attackName == "airDown" && f.kind == .quebrantador {
                 f.attackTimer = max(f.attackTimer, 0.35)   // aterrizaje pesado
             }
@@ -2902,6 +3024,7 @@ final class GameScene: SKScene {
                 }
                 p.node.position.x += p.vel.dx * CGFloat(dt)
                 p.node.position.y += p.vel.dy * CGFloat(dt)
+                spawnTrail(at: p.node.position)
                 remaining.append(p)
             } else if p.kind == "cristal" || p.kind == "dinamita" {
                 if !p.stuck {
@@ -3035,6 +3158,50 @@ final class GameScene: SKScene {
         traps = remaining
     }
 
+
+    // Items tipo Jump: corazon (-25%) y maiz dorado (+40% ultimate).
+    func updateItems(dt: TimeInterval) {
+        if itemNode == nil {
+            itemTimer -= dt
+            if itemTimer <= 0 {
+                itemKind = Bool.random() ? "corazon" : "maiz"
+                let node = SKSpriteNode(
+                    color: itemKind == "corazon"
+                        ? SKColor(red: 1, green: 0.25, blue: 0.4, alpha: 1)
+                        : SKColor(red: 1, green: 0.82, blue: 0.2, alpha: 1),
+                    size: CGSize(width: 26, height: 26))
+                node.position = CGPoint(x: W * CGFloat.random(in: 0.3...0.7), y: H * 0.95)
+                node.zPosition = 24
+                node.zRotation = 0.785
+                worldNode.addChild(node)
+                itemNode = node
+                itemTimer = 18
+            }
+            return
+        }
+        guard let node = itemNode else { return }
+        node.position.y -= 95 * CGFloat(dt)
+        node.zRotation += CGFloat(dt) * 2.2
+        for f in fighters where !f.eliminated && f.respawnTimer <= 0 {
+            if abs(f.pos.x - node.position.x) < 46
+                && abs(f.pos.y - node.position.y) < 58 {
+                if itemKind == "corazon" {
+                    f.percent = max(0, f.percent - 25)
+                    announce(t("¡CORAZÓN! -25%", "HEART! -25%"))
+                } else {
+                    f.ultCharge = min(100, f.ultCharge + 40)
+                    announce(t("¡MAÍZ DORADO!", "GOLDEN CORN!"))
+                }
+                SoundEngine.shared.heal()
+                spawnSpark(at: node.position, color: .white)
+                node.removeFromParent(); itemNode = nil
+                updateHUD()
+                return
+            }
+        }
+        if node.position.y < 30 { node.removeFromParent(); itemNode = nil }
+    }
+
     func ringOut(_ f: Fighter) {
         SoundEngine.shared.ringOut()
         spawnSpark(at: CGPoint(x: min(max(f.pos.x, 30), W - 30),
@@ -3064,7 +3231,7 @@ final class GameScene: SKScene {
         f.attackTimer = 0
         f.respawnTimer = 1.1
         f.node.isHidden = true
-        announce(t("¡FUERA!", "KO!"))
+        announce("¡KO!")
         updateHUD()
     }
 
@@ -3073,6 +3240,7 @@ final class GameScene: SKScene {
         f.vel = .zero
         f.percent = 0
         f.jumpsLeft = 2
+        f.airDashUsed = false
         f.invuln = 2.0
         f.node.isHidden = false
         spawnSpark(at: f.pos, color: .white)
